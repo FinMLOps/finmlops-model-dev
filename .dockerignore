@@ -6,7 +6,7 @@ data
 outputs
 mlruns
 *.db
-frontend
+api
 tests
 FinSenti
 app-frontend

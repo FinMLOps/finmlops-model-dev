@@ -1,4 +1,4 @@
-# The API (frontend/server.py) for Cloud Run, with the champion model and the news it scored baked in, so the running
+# The API (api/server.py) for Cloud Run, with the champion model and the news it scored baked in, so the running
 # service needs no MLflow registry, no bucket access and no internet. Build it after deploy/bundle.sh, which pulls the
 # champion from the model registry in GCS into bundle/ and scores the news into outputs/ (deploy/deploy.sh does both):
 #   docker build -f Dockerfile.api -t finmlops-api .
@@ -19,9 +19,9 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-default-groups --extra cpu --no-install-project
 
 COPY scripts/ scripts/
-COPY frontend/ frontend/
+COPY api/ api/
 COPY bundle/ bundle/
 COPY outputs/ outputs/
 
 EXPOSE 8080
-CMD ["python", "-m", "frontend.server"]
+CMD ["python", "-m", "api.server"]

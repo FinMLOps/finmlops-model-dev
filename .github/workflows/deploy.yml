@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["web/**", "frontend/**", "scripts/**", "pyproject.toml", "uv.lock", "Dockerfile.api",
+    paths: ["web/**", "api/**", "scripts/**", "pyproject.toml", "uv.lock", "Dockerfile.api",
             "Dockerfile.api.dockerignore", "deploy/**", ".github/workflows/deploy.yml"]
 
 permissions:

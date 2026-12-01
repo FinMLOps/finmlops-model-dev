@@ -5,7 +5,7 @@
 !uv.lock
 !.python-version
 !scripts/
-!frontend/
+!api/
 !bundle/
 !outputs/predictions.parquet
 !outputs/prices.parquet

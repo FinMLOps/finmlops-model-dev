@@ -4,7 +4,7 @@ The model is deployed to the **cloud: Google Cloud Platform, Cloud Run**. Two Cl
 
 | Service | What it is | Image |
 |---|---|---|
-| `finmlops-api` | FastAPI (`frontend/server.py`): runs the champion FinBERT model, serves the scored news and `/api/predict` | `Dockerfile.api` |
+| `finmlops-api` | FastAPI (`api/server.py`): runs the champion FinBERT model, serves the scored news and `/api/predict` | `Dockerfile.api` |
 | `finmlops-web` | the Next.js site (`web/`); forwards every `/api/*` request to the API through `API_URL` | `web/Dockerfile` |
 
 Why Cloud Run: both parts are stateless containers, it scales to zero when nobody visits (close to free for a student
@@ -124,7 +124,7 @@ What triggers what:
 
 - **A new model version**: `train.yml` trains a challenger and promotes it only if it passes the champion rule. A
   promotion pushes it to the registry, publishes `registry.json` and calls `deploy.yml`, which redeploys with it.
-- **App code changes** on `main` (`web/`, `frontend/`, `Dockerfile.api`, `deploy/`): `deploy.yml` redeploys.
+- **App code changes** on `main` (`web/`, `api/`, `Dockerfile.api`, `deploy/`): `deploy.yml` redeploys.
 - **By hand**: Actions → deploy → Run workflow.
 
 Every deploy writes a summary (site, API, champion, commit) to the run page and emails success or failure.

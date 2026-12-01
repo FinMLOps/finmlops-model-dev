@@ -7,7 +7,7 @@ __pycache__/
 
 # made by running the pipeline (MLflow keeps the record of every run)
 outputs/*
-# except the dashboard's data, so the dashboard runs right after cloning (see frontend/UI_SETUP.md)
+# except the dashboard's data, so the dashboard runs right after cloning (see api/UI_SETUP.md)
 !outputs/predictions.parquet
 !outputs/prices.parquet
 mlruns/

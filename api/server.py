@@ -1,9 +1,9 @@
 """The API behind the website in web/: the scored news, the headline analyzer (runs the champion) and the registry.
 
-uv run python -m frontend.server score    # label every article in news.parquet with the champion (cached)
-uv run python -m frontend.server prices   # daily closing prices from Yahoo Finance (cached, optional)
-uv run python -m frontend.server          # the API on http://localhost:8000 (HOST / PORT in .env change it);
-                                          # the site itself runs from web/ (see frontend/UI_SETUP.md)
+uv run python -m api.server score    # label every article in news.parquet with the champion (cached)
+uv run python -m api.server prices   # daily closing prices from Yahoo Finance (cached, optional)
+uv run python -m api.server          # the API on http://localhost:8000 (HOST / PORT in .env change it);
+                                          # the site itself runs from web/ (see api/UI_SETUP.md)
 
 The server notices on its own when a new champion is promoted or the cached files are rewritten, so it never
 needs a restart after `score`, `prices` or a promotion.
@@ -137,7 +137,7 @@ def prices():
 
 def news():
     if not PRED_PATH.exists():
-        raise HTTPException(503, "No predictions yet. Run: uv run python -m frontend.server score")
+        raise HTTPException(503, "No predictions yet. Run: uv run python -m api.server score")
     return read_news(PRED_PATH.stat().st_mtime_ns)
 
 
@@ -295,7 +295,7 @@ def health():
 def root():
     """this is only the API; anyone who opens it in a browser is pointed at the site"""
     return {"service": "FinMLOps API", "site": "the website runs from web/: cd web && npm run dev, then "
-            "http://localhost:3000 (see frontend/UI_SETUP.md)", "health": "/api/health", "docs": "/docs"}
+            "http://localhost:3000 (see api/UI_SETUP.md)", "health": "/api/health", "docs": "/docs"}
 
 
 if __name__ == "__main__":
@@ -310,4 +310,4 @@ if __name__ == "__main__":
         # access_log=False: access_log() above writes one structured line per API request instead
         uvicorn.run(app, host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "8000")), access_log=False)
     else:
-        sys.exit("usage: python -m frontend.server [score | prices]")
+        sys.exit("usage: python -m api.server [score | prices]")

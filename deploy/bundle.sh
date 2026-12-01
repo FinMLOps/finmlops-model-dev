@@ -18,8 +18,8 @@ if uv run python -m scripts.deploy scores get; then
 else
   echo "==> scoring the news with it (CPU: this takes a while)"
   uv run dvc pull data/news.parquet.dvc
-  uv run python -m frontend.server score
+  uv run python -m api.server score
   uv run python -m scripts.deploy scores put || echo "warning: couldn't cache the scores; the next deploy scores again"
 fi
-uv run python -m frontend.server prices \
+uv run python -m api.server prices \
   || echo "warning: couldn't get prices from Yahoo Finance; the dashboard hides the price line"
