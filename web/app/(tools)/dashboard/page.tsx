@@ -13,8 +13,8 @@ import type { Article } from "@/lib/types";
 
 const STEPS = [
   ["A champion model", "Train and register the first one (skip if you already have one)", "uv run python -m scripts.train baseline"],
-  ["Headlines labeled by it", "Every article scored once and cached", "uv run python -m frontend.server score"],
-  ["Stock prices (optional)", "Daily closes for the price overlay", "uv run python -m frontend.server prices"],
+  ["Headlines labeled by it", "Every article scored once and cached", "uv run python -m api.server score"],
+  ["Stock prices (optional)", "Daily closes for the price overlay", "uv run python -m api.server prices"],
 ];
 
 export default function Dashboard() {
@@ -41,7 +41,7 @@ export default function Dashboard() {
       <div className="panel empty-state">
         <h2>{unreachable ? "Can't reach the API server" : "Almost there: no predictions to show yet"}</h2>
         <p>{ovError}</p>
-        {unreachable ? <pre>uv run python -m frontend.server</pre> : (
+        {unreachable ? <pre>uv run python -m api.server</pre> : (
           <ol className="setup">{STEPS.map(([title, hint, cmd], i) => (
             <li key={i}><span className="mark-no">{i + 1}</span><div><b>{title}</b><span className="h">{hint}</span></div><code>{cmd}</code></li>
           ))}</ol>

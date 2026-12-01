@@ -9,11 +9,11 @@ This is the model stage of our FinMLOps project. It takes the cleaned financial 
 
 ## Dashboard
 
-The dashboard shows the champion's labels for every article: net sentiment per ticker (% positive − % negative) next to the stock price, the latest headlines, a headline analyzer and the registered models. It's two parts: the API in `frontend/server.py` (runs the model, serves the data) and the website in [`web/`](web/README.md) (Next.js). The data it reads is in the repo, so it runs right after cloning; see [`frontend/UI_SETUP.md`](frontend/UI_SETUP.md).
+The dashboard shows the champion's labels for every article: net sentiment per ticker (% positive − % negative) next to the stock price, the latest headlines, a headline analyzer and the registered models. It's two parts: the API in `api/server.py` (runs the model, serves the data) and the website in [`web/`](web/README.md) (Next.js). The data it reads is in the repo, so it runs right after cloning; see [`api/UI_SETUP.md`](api/UI_SETUP.md).
 
 ```bash
 uv sync --extra cpu
-uv run python -m frontend.server             # terminal 1: the API on http://localhost:8000
+uv run python -m api.server             # terminal 1: the API on http://localhost:8000
 cd web && npm install && npm run dev         # terminal 2: the site on http://localhost:3000
 ```
 
@@ -274,7 +274,7 @@ finmlops-model-dev/
 │   ├── registry.py           # MLflow model registry + GCS push
 │   ├── analysis.py           # charts and sensitivity analysis
 │   └── pipeline.py           # the whole flow in one command, with email alerts
-├── frontend/
+├── api/                      # the API (FastAPI) that runs the model; the site is web/
 │   ├── server.py             # the API behind web/ (FastAPI); `score` labels every article, `prices` gets daily closes
 │   └── UI_SETUP.md           # how to run the API and the site
 ├── outputs/

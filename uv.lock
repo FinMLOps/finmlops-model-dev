@@ -911,21 +911,14 @@ name = "finmlops-model-dev"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
-    { name = "dvc", extra = ["gs"] },
-    { name = "fairlearn" },
     { name = "fastapi" },
     { name = "google-cloud-storage" },
-    { name = "matplotlib" },
     { name = "mlflow" },
-    { name = "optuna" },
     { name = "pandas" },
-    { name = "peft" },
     { name = "pyarrow" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
     { name = "scikit-learn" },
-    { name = "shap" },
-    { name = "tqdm" },
     { name = "transformers" },
     { name = "uvicorn" },
     { name = "yfinance" },
@@ -944,26 +937,28 @@ gpu = [
 dev = [
     { name = "pytest" },
 ]
+train = [
+    { name = "dvc", extra = ["gs"] },
+    { name = "fairlearn" },
+    { name = "matplotlib" },
+    { name = "optuna" },
+    { name = "peft" },
+    { name = "shap" },
+    { name = "tqdm" },
+]
 
 [package.metadata]
 requires-dist = [
-    { name = "dvc", extras = ["gs"], specifier = ">=3.67.1" },
-    { name = "fairlearn", specifier = ">=0.15.0" },
     { name = "fastapi", specifier = ">=0.162.5" },
     { name = "google-cloud-storage", specifier = ">=3.17.1" },
-    { name = "matplotlib", specifier = ">=3.9" },
     { name = "mlflow", specifier = ">=3.18.0" },
-    { name = "optuna", specifier = ">=5.0.0" },
     { name = "pandas", specifier = "<3" },
-    { name = "peft", specifier = ">=0.21.2" },
     { name = "pyarrow", specifier = ">=26.0.1" },
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "scikit-learn", specifier = ">=1.5" },
-    { name = "shap", specifier = ">=0.54.1" },
     { name = "torch", marker = "extra == 'cpu'", specifier = ">=2.15.0", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "finmlops-model-dev", extra = "cpu" } },
     { name = "torch", marker = "extra == 'gpu'", specifier = ">=2.15.0" },
-    { name = "tqdm", specifier = ">=4.66" },
     { name = "transformers", specifier = ">=5.22.2" },
     { name = "uvicorn", specifier = ">=0.54.0" },
     { name = "yfinance", specifier = ">=1.8.0" },
@@ -972,6 +967,15 @@ provides-extras = ["cpu", "gpu"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=9.2.0" }]
+train = [
+    { name = "dvc", extras = ["gs"], specifier = ">=3.67.1" },
+    { name = "fairlearn", specifier = ">=0.15.0" },
+    { name = "matplotlib", specifier = ">=3.9" },
+    { name = "optuna", specifier = ">=5.0.0" },
+    { name = "peft", specifier = ">=0.21.2" },
+    { name = "shap", specifier = ">=0.54.1" },
+    { name = "tqdm", specifier = ">=4.66" },
+]
 
 [[package]]
 name = "flask"
