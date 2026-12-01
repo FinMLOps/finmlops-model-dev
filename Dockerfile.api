@@ -13,9 +13,10 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PYTHONUNBUFFERED=1 PATH="/app/.venv/
     HOST=0.0.0.0 PORT=8080 TORCH_DEVICE=cpu \
     MODEL_DIR=/app/bundle/model REGISTRY_FILE=/app/bundle/registry.json
 
-# dependencies first, so a code change doesn't reinstall them (CPU PyTorch: Cloud Run has no GPU)
+# dependencies first, so a code change doesn't reinstall them (CPU PyTorch: Cloud Run has no GPU). Only what the
+# API needs: --no-default-groups leaves out the dev and train groups (pyproject.toml)
 COPY pyproject.toml uv.lock .python-version ./
-RUN uv sync --frozen --no-dev --extra cpu --no-install-project
+RUN uv sync --frozen --no-default-groups --extra cpu --no-install-project
 
 COPY scripts/ scripts/
 COPY frontend/ frontend/

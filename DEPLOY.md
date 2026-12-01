@@ -28,7 +28,9 @@ flowchart LR
   copies its files to `gs://<bucket>/models/finbert-sentiment/v<N>/` and writes `registry.json` there, naming the
   champion and every version's scores (`scripts/registry.py`).
 - **Deploying pulls the champion named in `registry.json`**, scores all the news with it, and bakes both into the API
-  image (`deploy/bundle.sh`, `Dockerfile.api`). The running service needs no MLflow, no bucket access and no internet.
+  image (`deploy/bundle.sh`, `Dockerfile.api`). The scores are cached in the bucket
+  (`models/finbert-sentiment/scored/v<N>-<news md5>.parquet`), so only the first deploy of a champion on a news
+  snapshot pays for scoring on CPU. The running service needs no MLflow, no bucket access and no internet.
 
 ## Files
 
@@ -36,7 +38,7 @@ flowchart LR
 |---|---|
 | `deploy/setup.sh` | one-time project setup: APIs, Artifact Registry, a deploy service account with only the roles it needs |
 | `deploy/deploy.sh` | the whole deploy, start to finish (the CI workflow runs this same script) |
-| `deploy/bundle.sh` | pull the news snapshot and the champion, score the news (what the API image bakes in) |
+| `deploy/bundle.sh` | pull the champion and its cached scores, or pull the news snapshot and score it (what the API image bakes in) |
 | `Dockerfile.api`, `Dockerfile.api.dockerignore` | the API image; its own ignore file, so the training image is untouched |
 | `docker-compose.yaml` | both services on your machine, from the same Dockerfiles |
 | `scripts/deploy.py` | `pull` the champion from the registry, `check` (smoke test) the deployed services |
@@ -86,7 +88,7 @@ GCP_PROJECT=<project-id> MODEL_BUCKET=<model-bucket> deploy/deploy.sh
 Optional settings: `GCP_REGION` (default `us-east1`), `MIN_INSTANCES=1` (no cold starts, costs a few dollars a month),
 `API_SERVICE` / `WEB_SERVICE` (service names), `TAG` (image tag, default the commit). It prints each step:
 
-1. bundle: the news snapshot (DVC), the champion from the registry, the news scored by it (scoring on CPU is the slow part)
+1. bundle: the champion from the registry, the news scored by it (cached; on a miss the snapshot is pulled with DVC and scored on CPU, the slow part)
 2. build both images and push them to `<region>-docker.pkg.dev/<project>/finmlops`
 3. deploy `finmlops-api`, then `finmlops-web` with `API_URL` pointing at it
 4. smoke test both live services, and create the uptime check if it isn't there yet
@@ -167,7 +169,7 @@ MODEL_BUCKET=<model-bucket> deploy/bundle.sh   # the champion and the scored new
 docker compose up --build                       # site http://localhost:3000, API http://localhost:8000/api/health
 ```
 
-`bundle.sh` rescores `outputs/predictions.parquet`, which is committed for the local dashboard; commit the new one or
+`bundle.sh` rewrites `outputs/predictions.parquet`, which is committed for the local dashboard; commit the new one or
 `git restore outputs/` afterwards.
 
 ## 8. Recording the video (fresh environment)

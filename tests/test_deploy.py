@@ -53,3 +53,13 @@ def test_check_retries_then_says_what_failed(monkeypatch):
     monkeypatch.setattr(deploy.time, "sleep", lambda s: None)
     with pytest.raises(RuntimeError, match="after 2 tries: connection refused"):
         deploy.check("https://api", tries=2)
+
+
+def test_scores_are_cached_per_champion_and_news_snapshot(tmp_path, monkeypatch):
+    (tmp_path / "registry.json").write_text('{"champion": "3"}')
+    monkeypatch.setattr(deploy, "BUNDLE", tmp_path)
+    bucket = MagicMock()
+    monkeypatch.setattr(deploy.storage, "Client", lambda: MagicMock(bucket=lambda name: bucket))
+    monkeypatch.setenv("MODEL_BUCKET", "b")
+    deploy.scores_blob()
+    assert bucket.blob.call_args[0][0].startswith(f"{deploy.PREFIX}/scored/v3-")

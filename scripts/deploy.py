@@ -2,6 +2,7 @@
 
 uv run python -m scripts.deploy pull                    # the champion and registry.json from MODEL_BUCKET into bundle/
 uv run python -m scripts.deploy check API_URL [WEB_URL] # smoke test the deployed services
+uv run python -m scripts.deploy scores get | put        # the news scored by the bundled champion, cached in MODEL_BUCKET
 """
 
 import json
@@ -10,13 +11,15 @@ import sys
 import time
 import urllib.request
 
+import yaml
 from google.cloud import storage
 
 from scripts import registry
-from scripts.config import REGISTRY_NAME, ROOT
+from scripts.config import OUT_DIR, REGISTRY_NAME, ROOT
 
 BUNDLE = ROOT / "bundle"  # what Dockerfile.api bakes into the API image (gitignored)
 PREFIX = f"models/{REGISTRY_NAME}"
+SCORES = OUT_DIR / "predictions.parquet"
 
 
 def pull(bucket=None):
@@ -36,6 +39,23 @@ def pull(bucket=None):
         blob.download_to_filename(str(dest))
     (BUNDLE / "registry.json").write_text(json.dumps(manifest, indent=1))
     return version
+
+
+def scores_blob():
+    """the news scored by the bundled champion, cached per champion and news snapshot (its DVC md5)"""
+    version = json.loads((BUNDLE / "registry.json").read_text())["champion"]
+    md5 = yaml.safe_load((ROOT / "data" / "news.parquet.dvc").read_text())["outs"][0]["md5"]
+    return storage.Client().bucket(registry.bucket_name()).blob(f"{PREFIX}/scored/v{version}-{md5}.parquet")
+
+
+def get_scores():
+    """download the cached scores into outputs/; False if this champion never scored this snapshot"""
+    blob = scores_blob()
+    if not blob.exists():
+        return False
+    OUT_DIR.mkdir(exist_ok=True)
+    blob.download_to_filename(str(SCORES))
+    return True
 
 
 def request(url, body=None, timeout=120):
@@ -75,8 +95,12 @@ def main(args):
         print(f"champion v{pull()} -> {BUNDLE}")
     elif args and args[0] == "check" and len(args) in (2, 3):
         print("smoke test passed:", json.dumps(check(*args[1:])))
+    elif args == ["scores", "get"]:
+        sys.exit(0 if get_scores() else 1)
+    elif args == ["scores", "put"]:
+        scores_blob().upload_from_filename(str(SCORES))
     else:
-        sys.exit("usage: python -m scripts.deploy pull | check API_URL [WEB_URL]")
+        sys.exit("usage: python -m scripts.deploy pull | check API_URL [WEB_URL] | scores get | scores put")
 
 
 if __name__ == "__main__":

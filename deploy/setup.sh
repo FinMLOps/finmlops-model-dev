@@ -32,9 +32,12 @@ for role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccou
     --condition None --quiet >/dev/null
 done
 
-echo "==> read access to the model registry and the news snapshot"
+echo "==> read access to the model registry and the news snapshot, and to cache the scored news"
 gcloud storage buckets add-iam-policy-binding "gs://${MODEL_BUCKET#gs://}" --member "serviceAccount:$SA" \
   --role roles/storage.objectViewer >/dev/null
+# create only: deploy/bundle.sh adds new cached scores, but can't overwrite or delete anything in the bucket
+gcloud storage buckets add-iam-policy-binding "gs://${MODEL_BUCKET#gs://}" --member "serviceAccount:$SA" \
+  --role roles/storage.objectCreator >/dev/null
 if [ -n "${DVC_BUCKET:-}" ]; then
   gcloud storage buckets add-iam-policy-binding "gs://${DVC_BUCKET#gs://}" --member "serviceAccount:$SA" \
     --role roles/storage.objectViewer >/dev/null
