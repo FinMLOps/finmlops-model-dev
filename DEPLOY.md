@@ -59,6 +59,29 @@ gcloud auth login
 gcloud auth application-default login        # lets DVC and the scripts read the buckets
 ```
 
+### On an Apple Silicon Mac (M1/M2/M3)
+
+Deploying from a Mac works the same way, with three differences:
+
+- Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (it emulates x86, which the build needs)
+  and the Cloud CLI with `brew install --cask google-cloud-sdk`.
+- Run `uv sync` **without** `--extra cpu`. The default PyTorch build uses the Mac's GPU (MPS), so scoring the news
+  takes minutes instead of tens of minutes; `scripts/hardware.py` picks it automatically.
+- The images are still built for `linux/amd64` (`deploy/deploy.sh` passes `--platform`), because Cloud Run runs only
+  x86. Docker emulates that, so the first build is slower than on a Linux machine; later builds reuse the cache.
+
+```bash
+git clone https://github.com/FinMLOps/finmlops-model-dev.git && cd finmlops-model-dev
+uv sync
+gcloud auth login && gcloud auth application-default login
+gcloud config set project <project-id>
+cp .env.example .env                         # set MODEL_BUCKET (and anything else you use)
+GCP_PROJECT=<project-id> MODEL_BUCKET=<model-bucket> deploy/deploy.sh
+```
+
+Docker Desktop must be running before `deploy.sh` starts. If the project is already set up (`deploy/setup.sh` ran
+once from any machine), skip it on the Mac.
+
 Your Google account needs read access to the DVC bucket (`gs://finmlops-pipeline-dvc`) and the model bucket, and
 permission to deploy in the project. Then prepare the project once:
 
