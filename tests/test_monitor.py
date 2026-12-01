@@ -1,3 +1,5 @@
+from unittest.mock import MagicMock
+
 import pandas as pd
 
 from scripts import monitor
@@ -21,3 +23,15 @@ def test_windows_never_mix_the_held_out_window_with_new_news(make_news):
     train, held_out, new = monitor.windows(df)
     assert [len(train), len(held_out), len(new)] == [1, 1, 1]
     assert new["published"].iloc[0].day == 14
+
+
+def test_held_out_score_is_computed_once_per_champion(make_news, monkeypatch):
+    blob = MagicMock()
+    monkeypatch.setattr(monitor, "cache_blob", lambda name: blob)
+    monkeypatch.setattr(monitor, "scores", lambda df, model, tokenizer: {"f1_macro": 0.7})
+    blob.exists.return_value = False
+    assert monitor.held_out_scores(make_news([{}]), None, None, "1") == {"f1_macro": 0.7}
+    blob.upload_from_string.assert_called_once()
+    blob.exists.return_value = True
+    blob.download_as_text.return_value = '{"f1_macro": 0.6}'
+    assert monitor.held_out_scores(make_news([{}]), None, None, "1") == {"f1_macro": 0.6}

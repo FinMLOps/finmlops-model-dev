@@ -29,8 +29,8 @@ flowchart LR
   champion and every version's scores (`scripts/registry.py`).
 - **Deploying pulls the champion named in `registry.json`**, scores all the news with it, and bakes both into the API
   image (`deploy/bundle.sh`, `Dockerfile.api`). The scores are cached in the bucket
-  (`models/finbert-sentiment/scored/v<N>-<news md5>.parquet`), so only the first deploy of a champion on a news
-  snapshot pays for scoring on CPU. The running service needs no MLflow, no bucket access and no internet.
+  (`models/finbert-sentiment/cache/scores-v<N>-<news md5>-<scoring code hash>.parquet`), so only the first deploy of a
+  champion on a news snapshot pays for scoring on CPU. The running service needs no MLflow, no bucket access and no internet.
 
 ## Files
 

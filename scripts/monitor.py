@@ -10,6 +10,7 @@ Drift: population stability index (PSI) between the training news and the newest
 source mix and headline length.
 """
 
+import hashlib
 import json
 import logging
 import os
@@ -21,7 +22,7 @@ from scripts import registry
 from scripts.config import (DECAY_DROP, DRIFT_PSI, EMBARGO, MIN_MONITOR_ROWS, MONITOR_DAYS, OUT_DIR, TEST_END,
                             TEST_START, setup_logging)
 from scripts.data import load_news, model_input, score_to_label
-from scripts.deploy import BUNDLE
+from scripts.deploy import BUNDLE, cache_blob, scoring_code
 from scripts.evaluate import metrics, predict
 from scripts.pipeline import notify
 
@@ -70,6 +71,21 @@ def scores(df, model, tokenizer):
     return {"rows": len(rows), "f1_macro": round(m["f1_macro"], 4), "accuracy": round(m["accuracy"], 4)}
 
 
+def held_out_scores(held_out, model, tokenizer, version):
+    """scores() on the held-out window, cached in MODEL_BUCKET: it changes only with the champion, those rows or the
+    scoring code, so the daily run doesn't score the same headlines again"""
+    rows = pd.util.hash_pandas_object(held_out[["id", "source", "ticker", "text", "sentiment_score"]], index=False)
+    blob = cache_blob(f"held_out-v{version}-{hashlib.md5(rows.values.tobytes()).hexdigest()[:8]}-{scoring_code()}.json")
+    if blob.exists():
+        return json.loads(blob.download_as_text())
+    result = scores(held_out, model, tokenizer)
+    try:
+        blob.upload_from_string(json.dumps(result), content_type="application/json")
+    except Exception as exc:
+        log.warning("couldn't cache the held-out score (%s); the next run scores it again", exc)
+    return result
+
+
 def decide(drifts, held_out, new):
     """the reasons to retrain (empty: all good)"""
     reasons = [f"{k} drifted (PSI {v:.2f} > {DRIFT_PSI})" for k, v in drifts.items() if v > DRIFT_PSI]
@@ -90,7 +106,7 @@ def run():
         return report
     model, tokenizer = registry.load_dir(BUNDLE / "model")
     report["drift_psi"] = drift(train, new)
-    report["held_out"] = scores(held_out, model, tokenizer)
+    report["held_out"] = held_out_scores(held_out, model, tokenizer, version)
     report["new"] = scores(new, model, tokenizer)
     reasons = decide(report["drift_psi"], report["held_out"], report["new"])
     report.update(retrain=bool(reasons), reasons=reasons)

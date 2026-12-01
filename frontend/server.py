@@ -67,10 +67,20 @@ _model = {"version": None, "parts": None}
 _model_lock = threading.Lock()  # requests run in parallel threads; only one of them may (re)load the model
 
 
+def baked_registry():
+    """the registry.json baked into the image, parsed once (and again only if the file is rewritten)"""
+    return read_registry(REGISTRY_FILE, REGISTRY_FILE.stat().st_mtime_ns)
+
+
+@lru_cache(maxsize=1)
+def read_registry(path, mtime):
+    return json.loads(path.read_text())
+
+
 def champion_version():
     """the champion's version: from the baked registry.json when deployed, else from the MLflow registry"""
     if MODEL_DIR:
-        return json.loads(REGISTRY_FILE.read_text())["champion"]
+        return baked_registry()["champion"]
     registry.setup()
     return registry.champion_version()
 
@@ -263,7 +273,7 @@ def models():
     """every registered version with its scores: the baked registry.json when deployed, else the MLflow registry"""
     try:
         if MODEL_DIR:
-            return json.loads(REGISTRY_FILE.read_text())["versions"]
+            return baked_registry()["versions"]
         registry.setup()
         return registry.versions()
     except Exception as exc:

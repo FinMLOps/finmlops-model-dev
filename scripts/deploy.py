@@ -5,6 +5,8 @@ uv run python -m scripts.deploy check API_URL [WEB_URL] # smoke test the deploye
 uv run python -m scripts.deploy scores get | put        # the news scored by the bundled champion, cached in MODEL_BUCKET
 """
 
+import hashlib
+import inspect
 import json
 import shutil
 import sys
@@ -15,7 +17,9 @@ import yaml
 from google.cloud import storage
 
 from scripts import registry
-from scripts.config import OUT_DIR, REGISTRY_NAME, ROOT
+from scripts.config import MAX_LENGTH, OUT_DIR, REGISTRY_NAME, ROOT, TICKER_NAMES
+from scripts.data import model_input
+from scripts.evaluate import predict, predict_probs
 
 BUNDLE = ROOT / "bundle"  # what Dockerfile.api bakes into the API image (gitignored)
 PREFIX = f"models/{REGISTRY_NAME}"
@@ -41,11 +45,22 @@ def pull(bucket=None):
     return version
 
 
+def cache_blob(name):
+    """a cached result in gs://<MODEL_BUCKET>/models/finbert-sentiment/cache/"""
+    return storage.Client().bucket(registry.bucket_name()).blob(f"{PREFIX}/cache/{name}")
+
+
+def scoring_code():
+    """a short hash of the code that turns news into scores, so a change to it never reuses old cached scores"""
+    src = "".join(inspect.getsource(f) for f in (model_input, predict_probs, predict))
+    return hashlib.md5(f"{src}{MAX_LENGTH}{TICKER_NAMES}".encode()).hexdigest()[:8]
+
+
 def scores_blob():
-    """the news scored by the bundled champion, cached per champion and news snapshot (its DVC md5)"""
+    """the news scored by the bundled champion, cached per champion, news snapshot (its DVC md5) and scoring code"""
     version = json.loads((BUNDLE / "registry.json").read_text())["champion"]
     md5 = yaml.safe_load((ROOT / "data" / "news.parquet.dvc").read_text())["outs"][0]["md5"]
-    return storage.Client().bucket(registry.bucket_name()).blob(f"{PREFIX}/scored/v{version}-{md5}.parquet")
+    return cache_blob(f"scores-v{version}-{md5}-{scoring_code()}.parquet")
 
 
 def get_scores():

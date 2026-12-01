@@ -62,4 +62,5 @@ def test_scores_are_cached_per_champion_and_news_snapshot(tmp_path, monkeypatch)
     monkeypatch.setattr(deploy.storage, "Client", lambda: MagicMock(bucket=lambda name: bucket))
     monkeypatch.setenv("MODEL_BUCKET", "b")
     deploy.scores_blob()
-    assert bucket.blob.call_args[0][0].startswith(f"{deploy.PREFIX}/scored/v3-")
+    name = bucket.blob.call_args[0][0]
+    assert name.startswith(f"{deploy.PREFIX}/cache/scores-v3-") and name.endswith(f"-{deploy.scoring_code()}.parquet")
