@@ -2,8 +2,8 @@ name: refresh-news
 
 # Keeps the live site's news current. Every day it moves data/news.parquet.dvc to the data pipeline's newest snapshot
 # (dvc update), commits it to main, and redeploys, so the site serves the new news scored by the current champion.
-# Retraining stays the monitor's call (drift or decay starts train.yml); a human push of a new snapshot still starts
-# train.yml as before. A push made with GITHUB_TOKEN starts no other workflow, so the deploy is started explicitly.
+# It never retrains: training is started by hand (see train.yml). A push made with GITHUB_TOKEN starts no other
+# workflow, so the deploy is started explicitly.
 on:
   schedule:
     - cron: "0 12 * * *"  # daily, 12:00 UTC: an hour before the monitor

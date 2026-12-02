@@ -1,15 +1,21 @@
 name: train
 
-# CI/CD for the model: retrains whenever code or data that affects the model lands on main, or by hand from the
-# Actions tab (optionally with the Optuna search). Tests run first; the pipeline then trains a challenger, validates
+# CI/CD for the model, run by hand only: Actions tab -> train -> Run workflow (optionally with the Optuna search, or
+# with update_data to train on the newest news). Tests run first; the pipeline then trains a challenger, validates
 # it (macro F1 >= 0.60), runs the slice (bias) report, compares it with the champion, and promotes it (after copying
 # it to GCS) only if it is confidently better; otherwise the champion stays (rollback). Failures are emailed.
-# A promotion then redeploys the app (deploy.yml). The monitor workflow starts this one with update_data when it sees
-# drift or decay, so the challenger trains on the newest news instead of the pinned snapshot.
+# A promotion then redeploys the app (deploy.yml).
+#
+# Retraining is a person's decision: the monitor workflow emails the team when it sees drift or decay, and someone
+# starts this workflow. It used to start on every push that changed model code, data or dependencies (and the monitor
+# used to start it on drift); both are switched off, not deleted, so turning them back on is uncommenting. We switched
+# them off because a training run costs CI time and almost always ends with the champion staying: a challenger must
+# reach macro F1 0.60, and while the benchmark window is frozen a retrain re-runs on the same training window anyway
+# (see DEPLOY.md, section 6).
 on:
-  push:
-    branches: [main]
-    paths: ["data/news.parquet.dvc", "data/gold.csv", "scripts/**", "pyproject.toml", "uv.lock"]
+  # push:
+  #   branches: [main]
+  #   paths: ["data/news.parquet.dvc", "data/gold.csv", "scripts/**", "pyproject.toml", "uv.lock"]
   workflow_dispatch:
     inputs:
       tune:

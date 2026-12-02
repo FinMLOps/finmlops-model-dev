@@ -205,7 +205,7 @@ What we take from it:
 
 | Rubric point | How | Where |
 |---|---|---|
-| 7.1 Training on new code | GitHub Actions runs the tests, then the whole pipeline, on every push to `main` that changes model code, the data snapshot, the gold set or the dependencies, and by hand (optionally with `--tune`). It pulls the data with DVC using a Google Cloud service account (`GCP_SA_KEY` secret) | [`.github/workflows/train.yml`](../.github/workflows/train.yml) |
+| 7.1 Training on new code | GitHub Actions runs the tests, then the whole pipeline, when started by hand (optionally with `--tune`). Starting it on every push to `main` that changes model code, the data snapshot, the gold set or the dependencies is written in the workflow but commented out: each run costs CI time and so far always keeps the champion, so retraining is a person's decision. It pulls the data with DVC using a Google Cloud service account (`GCP_SA_KEY` secret) | [`.github/workflows/train.yml`](../.github/workflows/train.yml) |
 | 7.2 Automated validation | the pipeline scores the challenger on the gold set; below 0.60 macro F1 it exits with code 1 and the workflow fails | `decide()`, `main()` in [`scripts/pipeline.py`](../scripts/pipeline.py) |
 | 7.4 Registry push | a promoted model is copied to `gs://finmlops-models` (`MODEL_BUCKET` repo variable) before it becomes the champion | `run()` in [`scripts/pipeline.py`](../scripts/pipeline.py) |
 | 7.5 Notifications | every pipeline result and crash is emailed from the pipeline itself; the workflow also emails when training or the tests fail | `notify()` in [`scripts/pipeline.py`](../scripts/pipeline.py), the email steps in both workflows |

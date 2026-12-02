@@ -44,8 +44,8 @@ flowchart LR
 | `scripts/deploy.py` | `pull` the champion from the registry, `check` (smoke test) the deployed services |
 | `scripts/monitor.py` | drift and decay checks against thresholds in `scripts/config.py` |
 | `.github/workflows/deploy.yml` | CD: deploy on a promotion, on app code changes, or by hand |
-| `.github/workflows/monitor.yml` | daily monitoring; starts retraining when a threshold is crossed |
-| `.github/workflows/train.yml` | CI for the model; a promotion now calls `deploy.yml` |
+| `.github/workflows/monitor.yml` | daily monitoring; emails the team when a threshold is crossed (starting a retrain from it is commented out) |
+| `.github/workflows/train.yml` | CI for the model, started by hand; a promotion calls `deploy.yml` |
 
 ## 1. Set up the environment (once)
 
@@ -145,7 +145,7 @@ Add to the repo (Settings → Secrets and variables → Actions); `deploy/setup.
 
 What triggers what:
 
-- **A new model version**: `train.yml` trains a challenger and promotes it only if it passes the champion rule. A
+- **A new model version**: `train.yml` (started by hand) trains a challenger and promotes it only if it passes the champion rule. A
   promotion pushes it to the registry, publishes `registry.json` and calls `deploy.yml`, which redeploys with it.
 - **App code changes** on `main` (`web/`, `api/`, `Dockerfile.api`, `deploy/`): `deploy.yml` redeploys.
 - **By hand**: Actions → deploy → Run workflow.
@@ -175,13 +175,15 @@ the **deployed champion** from the registry and runs `scripts/monitor.py`:
 
 Only the news after the benchmark window counts as new, and fewer than `MIN_MONITOR_ROWS` (50) new rows is too little
 to judge. The report goes to `outputs/monitor.json` (kept as a workflow artifact and shown on the run page). When a
-threshold is crossed the team is emailed and `train.yml` starts with `update_data`, so the challenger trains on the
-newest news; it is promoted (and deployed) only if it beats the champion, otherwise the champion stays. Every step
-emails: retraining triggered (monitor), the pipeline's decision (train), the deploy result (deploy).
+threshold is crossed the team is emailed ("retraining recommended"), and a person decides: Actions -> train -> Run
+workflow with `update_data`, so the challenger trains on the newest news; it is promoted (and deployed) only if it
+beats the champion, otherwise the champion stays. Starting the train workflow automatically on drift is written but
+commented out in `monitor.yml`. Every step emails: retraining recommended (monitor), the pipeline's decision (train),
+the deploy result (deploy).
 
 > **Known limitation, a team decision**: `scripts/config.py` freezes the benchmark window (`TEST_START`, `TEST_END`)
 > and ignores news after `TEST_END` for training until the benchmark is deliberately re-cut. So a retrain triggered by
-> drift currently re-runs on the same training window. Moving the window forward is a modeling choice (it changes the
+> drift currently re-runs on the same training window, one reason retraining is started by hand for now. Moving the window forward is a modeling choice (it changes the
 > test set every model is compared on), so it isn't automated here.
 
 ## 7. Run it locally

@@ -236,7 +236,7 @@ Any other step works too, e.g. `... finmlops-model python -m scripts.train basel
 
 ## CI/CD
 
-[`.github/workflows/train.yml`](.github/workflows/train.yml) retrains whenever model code, the data snapshot or the gold set changes on `main`, or by hand from the Actions tab (with an option to run the Optuna search first). It runs the tests, then the full pipeline: train, validate, slice report, compare with the champion, then promote (after copying the model to GCS) or keep the champion. The charts, reports and MLflow record are kept as build artifacts, and failures are emailed. It pulls the data with DVC using a Google Cloud service account key (the `GCP_SA_KEY` repo secret); without the key it skips training with a notice instead of failing.
+[`.github/workflows/train.yml`](.github/workflows/train.yml) retrains by hand from the Actions tab (with options to run the Optuna search first, or to train on the newest news). It doesn't start on its own: the daily monitor emails the team when it sees drift or decay, and a person decides whether to retrain. (Starting on every push that changes model code or data, and on drift, is written but commented out in the workflows.) It runs the tests, then the full pipeline: train, validate, slice report, compare with the champion, then promote (after copying the model to GCS) or keep the champion. The charts, reports and MLflow record are kept as build artifacts, and failures are emailed. It pulls the data with DVC using a Google Cloud service account key (the `GCP_SA_KEY` repo secret); without the key it skips training with a notice instead of failing.
 
 ## Tests
 

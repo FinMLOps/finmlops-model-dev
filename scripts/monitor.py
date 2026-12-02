@@ -1,7 +1,7 @@
 """Monitoring the deployed champion: has it decayed, or has the news drifted from what it was trained on?
 
 uv run python -m scripts.deploy pull    # the deployed champion, from the model registry in GCS, into bundle/
-uv run python -m scripts.monitor        # writes outputs/monitor.json; emails when retraining should be triggered
+uv run python -m scripts.monitor        # writes outputs/monitor.json; emails when retraining is recommended
 
 Decay: the champion's macro F1 on the newest Marketaux headlines (they come with a sentiment score, so they can be
 labeled like the training data) against its macro F1 on the held-out benchmark window's Marketaux headlines. Same
@@ -170,11 +170,11 @@ def main():
     (OUT_DIR / "monitor.json").write_text(json.dumps(report, indent=1))
     # one structured line, so the result is searchable in Cloud Logging / the Actions log
     print(json.dumps({"severity": "WARNING" if report["retrain"] else "INFO", "message": "model monitor", **report}))
-    if os.getenv("GITHUB_OUTPUT"):  # the monitor workflow starts retraining when this is true
+    if os.getenv("GITHUB_OUTPUT"):  # shown on the monitor run's page (starting a retrain from it is switched off)
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write(f"retrain={str(report['retrain']).lower()}\n")
     if report["retrain"]:
-        notify("retraining triggered", "\n".join(report["reasons"]) + "\n\n" + json.dumps(report, indent=1))
+        notify("retraining recommended", "\n".join(report["reasons"]) + "\n\n" + json.dumps(report, indent=1))
 
 
 if __name__ == "__main__":
