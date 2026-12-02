@@ -9,6 +9,5 @@ mlruns
 api
 tests
 FinSenti
-app-frontend
 *.pdf
 __pycache__
