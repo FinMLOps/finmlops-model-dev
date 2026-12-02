@@ -24,7 +24,7 @@ def load_news(path=DATA_PATH):
     Rows with no text and duplicate (id, ticker) rows are dropped with a warning."""
     path = Path(path)
     if not path.exists():
-        raise FileNotFoundError(f"{path} not found; get it with `uv run dvc pull` (see the README)")
+        raise FileNotFoundError(f"{path} not found; get it with `uv run dvc pull` (see docs/MODEL.md, Getting the data)")
     df = pd.read_parquet(path)
     missing = set(COLUMNS) - set(df.columns)
     if missing:
