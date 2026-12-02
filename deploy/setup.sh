@@ -30,7 +30,9 @@ gcloud artifacts repositories set-cleanup-policies "$REPO" --location "$REGION" 
   --policy /tmp/finmlops-cleanup.json --no-dry-run --quiet >/dev/null
 
 echo "==> service account $SA"
-if ! gcloud iam service-accounts describe "$SA" --project "$GCP_PROJECT" >/dev/null 2>&1; then
+# an account from another project (e.g. the one behind GCP_SA_KEY) is used as is, never created here
+if [[ "$SA" == *"@$GCP_PROJECT.iam.gserviceaccount.com" ]] \
+   && ! gcloud iam service-accounts describe "$SA" --project "$GCP_PROJECT" >/dev/null 2>&1; then
   gcloud iam service-accounts create "${SA%%@*}" --project "$GCP_PROJECT" --display-name "FinMLOps deployer"
 fi
 # deploy Cloud Run services, push images, act as the runtime account, create the uptime check
