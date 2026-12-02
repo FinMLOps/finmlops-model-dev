@@ -9,6 +9,8 @@ This is the model stage of our FinMLOps project. It takes the cleaned financial 
 
 ## Dashboard
 
+**Live:** https://finmlops-web-466435757584.us-east1.run.app (on Google Cloud Run; the first visit after a quiet spell takes 20–30 s while the model loads).
+
 The dashboard shows the champion's labels for every article: net sentiment per ticker (% positive − % negative) next to the stock price, the latest headlines, a headline analyzer and the registered models. It's two parts: the API in `api/server.py` (runs the model, serves the data) and the website in [`web/`](web/README.md) (Next.js). The data it reads is in the repo, so it runs right after cloning; see [`api/UI_SETUP.md`](api/UI_SETUP.md).
 
 ```bash
