@@ -25,10 +25,12 @@ gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
 # api:latest is only a build cache (deploys use $TAG): BuildKit reuses its layers, so a deploy without a uv.lock
 # change doesn't download PyTorch again. The very first build finds no cache and builds everything.
 export DOCKER_BUILDKIT=1
-# --platform: Cloud Run runs only x86 images; on an Apple Silicon Mac, Docker emulates x86 for the build
-docker build --platform linux/amd64 -f Dockerfile.api --cache-from "$IMAGES/api:latest" --build-arg BUILDKIT_INLINE_CACHE=1 \
+# --platform: Cloud Run runs only x86 images; on an Apple Silicon Mac, Docker emulates x86 for the build.
+# --provenance=false: push one image per deploy (no attestation or manifest list), so the cleanup policy in
+# deploy/setup.sh (newest 5) counts deploys, not pieces of them
+docker build --platform linux/amd64 --provenance=false -f Dockerfile.api --cache-from "$IMAGES/api:latest" --build-arg BUILDKIT_INLINE_CACHE=1 \
   -t "$IMAGES/api:$TAG" -t "$IMAGES/api:latest" .
-docker build --platform linux/amd64 -t "$IMAGES/web:$TAG" web
+docker build --platform linux/amd64 --provenance=false -t "$IMAGES/web:$TAG" web
 docker push --all-tags "$IMAGES/api"
 docker push "$IMAGES/web:$TAG"
 

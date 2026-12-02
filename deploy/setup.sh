@@ -21,6 +21,13 @@ echo "==> Artifact Registry repository $REPO ($REGION)"
 gcloud artifacts repositories describe "$REPO" --location "$REGION" --project "$GCP_PROJECT" >/dev/null 2>&1 \
   || gcloud artifacts repositories create "$REPO" --repository-format docker --location "$REGION" \
        --project "$GCP_PROJECT" --description "FinMLOps API and web images"
+# every deploy adds an image; keep the newest 5 of each (api, web) so storage doesn't grow forever
+cat > /tmp/finmlops-cleanup.json <<'JSON'
+[{"name": "keep-newest-5", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 5}},
+ {"name": "delete-the-rest", "action": {"type": "Delete"}, "condition": {"tagState": "any", "olderThan": "1d"}}]
+JSON
+gcloud artifacts repositories set-cleanup-policies "$REPO" --location "$REGION" --project "$GCP_PROJECT" \
+  --policy /tmp/finmlops-cleanup.json --no-dry-run --quiet >/dev/null
 
 echo "==> service account $SA"
 if ! gcloud iam service-accounts describe "$SA" --project "$GCP_PROJECT" >/dev/null 2>&1; then
