@@ -66,7 +66,8 @@ jobs:
       - name: Deploy (bundle the champion, build, deploy, smoke test)
         id: deploy
         if: env.HAS_GCP == 'true'
-        run: deploy/deploy.sh
+        # the auth step exports GCP_PROJECT as the key's own project (finmlops-pipeline), so set ours again here
+        run: GCP_PROJECT="${{ vars.GCP_PROJECT }}" deploy/deploy.sh
 
       - name: Summary
         if: env.HAS_GCP == 'true'

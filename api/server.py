@@ -120,7 +120,8 @@ def score_news():
 
 def fetch_prices():
     """daily closes for the news period from Yahoo Finance (yfinance is unofficial, so we cache the result)"""
-    start = load_news()["published"].min().strftime("%Y-%m-%d")
+    # the scored news, not data/news.parquet: a deploy with cached scores never downloads the news
+    start = pd.read_parquet(PRED_PATH, columns=["published"])["published"].min().strftime("%Y-%m-%d")
     close = yf.download(list(NAMES), start=start, auto_adjust=True, progress=False)["Close"]
     df = close.reset_index().melt(id_vars="Date", var_name="ticker", value_name="close").dropna()
     df["date"] = df["Date"].dt.strftime("%Y-%m-%d")
