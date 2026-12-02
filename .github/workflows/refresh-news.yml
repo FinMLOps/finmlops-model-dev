@@ -1,0 +1,80 @@
+name: refresh-news
+
+# Keeps the live site's news current. Every day it moves data/news.parquet.dvc to the data pipeline's newest snapshot
+# (dvc update), commits it to main, and redeploys, so the site serves the new news scored by the current champion.
+# Retraining stays the monitor's call (drift or decay starts train.yml); a human push of a new snapshot still starts
+# train.yml as before. A push made with GITHUB_TOKEN starts no other workflow, so the deploy is started explicitly.
+on:
+  schedule:
+    - cron: "0 12 * * *"  # daily, 12:00 UTC: an hour before the monitor
+  workflow_dispatch:
+
+permissions:
+  contents: write  # to commit the new pointer
+  actions: write   # to start the deploy workflow
+
+concurrency:
+  group: refresh-news
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_GCP: ${{ secrets.GCP_SA_KEY != '' }}
+
+    steps:
+      - name: Skip until Google Cloud access is set up
+        if: env.HAS_GCP != 'true'
+        run: echo "::notice::GCP_SA_KEY is not set, so the news snapshot can't be read; see DEPLOY.md."
+
+      - name: Checkout repository
+        if: env.HAS_GCP == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        if: env.HAS_GCP == 'true'
+        uses: astral-sh/setup-uv@v10.3.0
+        with:
+          enable-cache: true
+
+      - name: Install dependencies (CPU PyTorch)
+        if: env.HAS_GCP == 'true'
+        run: uv python install && uv sync --frozen --no-dev --extra cpu
+
+      - name: Authenticate to Google Cloud
+        if: env.HAS_GCP == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Move to the newest news snapshot
+        id: update
+        if: env.HAS_GCP == 'true'
+        run: |
+          uv run dvc update data/news.parquet.dvc
+          if git diff --quiet data/news.parquet.dvc; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::the news snapshot is already the newest"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit the new snapshot
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rev=$(grep rev_lock data/news.parquet.dvc | awk '{print substr($2, 1, 7)}')
+          rows=$(uv run python -c "import pandas as pd; print(len(pd.read_parquet('data/news.parquet')))")
+          git add data/news.parquet.dvc
+          git commit -m "update news snapshot to data pipeline $rev ($rows articles)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Redeploy with the new news
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
