@@ -75,6 +75,8 @@ MONITOR_DAYS = 7  # how much of the newest news (after the benchmark window) is 
 MIN_MONITOR_ROWS = 50  # fewer new rows than this are too noisy to judge
 DRIFT_PSI = 0.2  # population stability index above this counts as a significant shift (the usual rule of thumb)
 DECAY_DROP = 0.10  # retrain when macro F1 on new news is this much below its macro F1 on the held-out benchmark window
+# prediction drift (designed and tested, not enabled: see the note above predictions() in scripts/monitor.py):
+# CONFIDENCE_DROP = 0.10  # retrain when the champion's mean confidence on new news is this much below the held-out window's
 
 # promotion
 MIN_F1 = 0.6  # a challenger below this macro F1 fails validation

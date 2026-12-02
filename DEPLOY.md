@@ -171,6 +171,7 @@ the **deployed champion** from the registry and runs `scripts/monitor.py`:
 |---|---|---|
 | Data drift | population stability index (PSI) between the training news and the newest news, for the ticker mix, source mix and headline length | any PSI > `DRIFT_PSI` (0.2) |
 | Model decay | the champion's macro F1 on the newest Marketaux headlines vs. on the held-out benchmark window's (both labeled from the sentiment score, neither trained on) | it drops more than `DECAY_DROP` (0.10) |
+| Prediction drift (*designed, not enabled*) | the champion's own outputs on the newest news vs. on the held-out window: the mix of labels it gives, and its mean confidence (no labels needed, so every source counts). Written and tested but commented out in `scripts/monitor.py` to keep the monitor simple; the note there says how to turn it on | label-mix PSI > `DRIFT_PSI` (0.2), or confidence drops more than `CONFIDENCE_DROP` (0.10) |
 
 Only the news after the benchmark window counts as new, and fewer than `MIN_MONITOR_ROWS` (50) new rows is too little
 to judge. The report goes to `outputs/monitor.json` (kept as a workflow artifact and shown on the run page). When a

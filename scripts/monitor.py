@@ -8,6 +8,8 @@ labeled like the training data) against its macro F1 on the held-out benchmark w
 labels, both unseen in training, so a gap means the model got worse on new news, not that the yardstick changed.
 Drift: population stability index (PSI) between the training news and the newest news, for the ticker mix, the
 source mix and headline length.
+Prediction drift (designed and tested, but not enabled; see the note above predictions()): the champion's own
+outputs on the newest news against the held-out window, the mix of labels it gives (PSI) and its mean confidence.
 """
 
 import hashlib
@@ -20,10 +22,10 @@ import pandas as pd
 
 from scripts import registry
 from scripts.config import (DECAY_DROP, DRIFT_PSI, EMBARGO, MIN_MONITOR_ROWS, MONITOR_DAYS, OUT_DIR, TEST_END,
-                            TEST_START, setup_logging)
+                            TEST_START, setup_logging)  # prediction drift adds CONFIDENCE_DROP
 from scripts.data import load_news, model_input, score_to_label
 from scripts.deploy import BUNDLE, cache_blob, scoring_code
-from scripts.evaluate import metrics, predict
+from scripts.evaluate import metrics, predict  # prediction drift adds predict_probs
 from scripts.pipeline import notify
 
 log = logging.getLogger(__name__)
@@ -33,7 +35,12 @@ LENGTH_BINS = [0, 8, 12, 16, 24, 1000]  # headline length in words
 
 def psi(ref, cur, eps=1e-4):
     """population stability index between two samples of a categorical feature; 0 means the same mix"""
-    a, b = ref.value_counts(normalize=True), cur.value_counts(normalize=True)
+    return mix_psi(ref.value_counts(normalize=True), cur.value_counts(normalize=True), eps)
+
+
+def mix_psi(a, b, eps=1e-4):
+    """PSI between two mixes given as {category: share}"""
+    a, b = pd.Series(a, dtype=float), pd.Series(b, dtype=float)
     keys = a.index.union(b.index)
     a = a.reindex(keys, fill_value=0).clip(lower=eps)
     b = b.reindex(keys, fill_value=0).clip(lower=eps)
@@ -71,27 +78,67 @@ def scores(df, model, tokenizer):
     return {"rows": len(rows), "f1_macro": round(m["f1_macro"], 4), "accuracy": round(m["accuracy"], 4)}
 
 
-def held_out_scores(held_out, model, tokenizer, version):
-    """scores() on the held-out window, cached in MODEL_BUCKET: it changes only with the champion, those rows or the
+def cached(name, held_out, version, compute):
+    """compute() on the held-out window, cached in MODEL_BUCKET: it changes only with the champion, those rows or the
     scoring code, so the daily run doesn't score the same headlines again"""
     rows = pd.util.hash_pandas_object(held_out[["id", "source", "ticker", "text", "sentiment_score"]], index=False)
-    blob = cache_blob(f"held_out-v{version}-{hashlib.md5(rows.values.tobytes()).hexdigest()[:8]}-{scoring_code()}.json")
+    blob = cache_blob(f"{name}-v{version}-{hashlib.md5(rows.values.tobytes()).hexdigest()[:8]}-{scoring_code()}.json")
     if blob.exists():
         return json.loads(blob.download_as_text())
-    result = scores(held_out, model, tokenizer)
+    result = compute()
     try:
         blob.upload_from_string(json.dumps(result), content_type="application/json")
     except Exception as exc:
-        log.warning("couldn't cache the held-out score (%s); the next run scores it again", exc)
+        log.warning("couldn't cache %s (%s); the next run computes it again", name, exc)
     return result
 
 
-def decide(drifts, held_out, new):
+def held_out_scores(held_out, model, tokenizer, version):
+    return cached("held_out", held_out, version, lambda: scores(held_out, model, tokenizer))
+
+
+# Prediction drift: designed and tested, but not enabled this time.
+#
+# How we would also catch drift in the model's own outputs: compare the champion's label mix (PSI, same 0.2 rule as
+# data drift) and its mean confidence on the newest news with the held-out window. Unlike the decay check, it needs no
+# labels, so it covers every source, not just Marketaux, and it often moves first: a model that suddenly calls far
+# more headlines negative, or grows unsure, is a warning before accuracy can be measured.
+# We left it off because of the added complexity: it scores the newest week a second time (every row, not only the
+# labeled ones), adds a threshold to tune (CONFIDENCE_DROP), and adds a third way to start a retrain.
+#
+# To enable it: uncomment this block, CONFIDENCE_DROP in scripts/config.py, the imports above (CONFIDENCE_DROP,
+# predict_probs), the preds checks in decide(), the two lines in run(), and the tests at the end of
+# tests/test_monitor.py.
+#
+# def predictions(df, model, tokenizer):
+#     """the champion's label mix and mean confidence on df"""
+#     probs = predict_probs(model, tokenizer, model_input(df))
+#     labels = pd.Series([model.config.id2label[i].lower() for i in probs.argmax(dim=-1).tolist()])
+#     return {"rows": len(df), "labels": {k: round(v, 4) for k, v in labels.value_counts(normalize=True).items()},
+#             "confidence": round(float(probs.max(dim=-1).values.mean()), 4)}
+#
+#
+# def prediction_drift(held_out, new):
+#     return {"held_out": held_out, "new": new, "label_psi": round(mix_psi(held_out["labels"], new["labels"]), 4)}
+#
+#
+# def held_out_predictions(held_out, model, tokenizer, version):
+#     return cached("held_out_predictions", held_out, version, lambda: predictions(held_out, model, tokenizer))
+
+
+def decide(drifts, held_out, new):  # prediction drift: decide(drifts, held_out, new, preds=None)
     """the reasons to retrain (empty: all good)"""
     reasons = [f"{k} drifted (PSI {v:.2f} > {DRIFT_PSI})" for k, v in drifts.items() if v > DRIFT_PSI]
     if held_out and new and new["f1_macro"] < held_out["f1_macro"] - DECAY_DROP:
         reasons.append(f"macro F1 on new news fell to {new['f1_macro']:.3f}, "
                        f"from {held_out['f1_macro']:.3f} on the held-out window (allowed drop {DECAY_DROP})")
+    # prediction drift (not enabled; see the note above predictions()):
+    # if preds and preds["label_psi"] > DRIFT_PSI:
+    #     reasons.append(f"the predicted label mix shifted (PSI {preds['label_psi']:.2f} > {DRIFT_PSI}): "
+    #                    f"{preds['held_out']['labels']} -> {preds['new']['labels']}")
+    # if preds and preds["new"]["confidence"] < preds["held_out"]["confidence"] - CONFIDENCE_DROP:
+    #     reasons.append(f"mean confidence on new news fell to {preds['new']['confidence']:.3f}, from "
+    #                    f"{preds['held_out']['confidence']:.3f} on the held-out window (allowed drop {CONFIDENCE_DROP})")
     return reasons
 
 
@@ -108,7 +155,10 @@ def run():
     report["drift_psi"] = drift(train, new)
     report["held_out"] = held_out_scores(held_out, model, tokenizer, version)
     report["new"] = scores(new, model, tokenizer)
-    reasons = decide(report["drift_psi"], report["held_out"], report["new"])
+    # prediction drift (not enabled; see the note above predictions()):
+    # report["prediction_drift"] = prediction_drift(held_out_predictions(held_out, model, tokenizer, version),
+    #                                               predictions(new, model, tokenizer))
+    reasons = decide(report["drift_psi"], report["held_out"], report["new"])  # + report["prediction_drift"]
     report.update(retrain=bool(reasons), reasons=reasons)
     return report
 
