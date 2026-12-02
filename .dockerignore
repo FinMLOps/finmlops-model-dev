@@ -8,6 +8,5 @@ mlruns
 *.db
 api
 tests
-FinSenti
 *.pdf
 __pycache__
