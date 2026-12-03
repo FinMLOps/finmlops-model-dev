@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-time setup of a Google Cloud project for deploy/deploy.sh and the deploy workflow. Safe to run again.
-#   GCP_PROJECT=my-project MODEL_BUCKET=my-bucket DVC_BUCKET=finmlops-pipeline-dvc deploy/setup.sh
+#   GCP_PROJECT=my-project MODEL_BUCKET=my-bucket DVC_BUCKET=finmlops-pipeline-dvc ALERT_EMAILS=a@x.edu,b@x.edu deploy/setup.sh
 # It enables the APIs, creates the Artifact Registry repository for the images, and gives a service account exactly
 # the roles deploying needs. SERVICE_ACCOUNT reuses an existing one (e.g. the account behind the GCP_SA_KEY secret
 # the train workflow already uses); otherwise "finmlops-deployer" is created. Granting access to a bucket in someone
@@ -50,6 +50,39 @@ gcloud storage buckets add-iam-policy-binding "gs://${MODEL_BUCKET#gs://}" --mem
 if [ -n "${DVC_BUCKET:-}" ]; then
   gcloud storage buckets add-iam-policy-binding "gs://${DVC_BUCKET#gs://}" --member "serviceAccount:$SA" \
     --role roles/storage.objectViewer >/dev/null
+fi
+
+# email ALERT_EMAILS (comma-separated) when the API's uptime check fails; the check is made by the first deploy,
+# so run this script again after it. Each address and the policy are created once.
+CHECK_ID=$(gcloud monitoring uptime list-configs --project "$GCP_PROJECT" --filter "displayName=finmlops-api-health" \
+  --format 'value(name.basename())' 2>/dev/null | head -1)
+if [ -n "${ALERT_EMAILS:-}" ] && [ -z "$CHECK_ID" ]; then
+  echo "==> uptime alert: no uptime check yet; deploy once, then run this script again"
+elif [ -n "${ALERT_EMAILS:-}" ]; then
+  echo "==> uptime alert to $ALERT_EMAILS"
+  CHANNELS=()
+  for email in ${ALERT_EMAILS//,/ }; do
+    ch=$(gcloud beta monitoring channels list --project "$GCP_PROJECT" --filter "labels.email_address=\"$email\"" \
+      --format 'value(name)' | head -1)
+    [ -n "$ch" ] || ch=$(gcloud beta monitoring channels create --project "$GCP_PROJECT" --type email \
+      --display-name "$email" --channel-labels "email_address=$email" --format 'value(name)')
+    CHANNELS+=("$ch")
+  done
+  if [ -z "$(gcloud alpha monitoring policies list --project "$GCP_PROJECT" \
+      --filter 'displayName="FinMLOps API is down"' --format 'value(name)')" ]; then
+    # down = failing from 2+ checker regions for 5 minutes; closes itself 30 minutes after it recovers
+    cat > /tmp/finmlops-alert.json <<JSON
+{"displayName": "FinMLOps API is down", "combiner": "OR", "alertStrategy": {"autoClose": "1800s"},
+ "documentation": {"content": "The uptime check on the API's /api/health is failing. See DEPLOY.md, Logs and monitoring."},
+ "conditions": [{"displayName": "uptime check failing", "conditionThreshold": {
+   "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\" AND metric.label.check_id=\"$CHECK_ID\"",
+   "aggregations": [{"alignmentPeriod": "1200s", "perSeriesAligner": "ALIGN_NEXT_OLDER",
+     "crossSeriesReducer": "REDUCE_COUNT_FALSE", "groupByFields": ["resource.label.project_id", "resource.label.host"]}],
+   "comparison": "COMPARISON_GT", "thresholdValue": 1, "duration": "300s", "trigger": {"count": 1}}}]}
+JSON
+    gcloud alpha monitoring policies create --project "$GCP_PROJECT" --policy-from-file /tmp/finmlops-alert.json \
+      --notification-channels "$(IFS=,; echo "${CHANNELS[*]}")" >/dev/null
+  fi
 fi
 
 cat <<EOF

@@ -159,6 +159,9 @@ Every deploy writes a summary (site, API, champion, commit) to the run page and 
   `gcloud run services logs read finmlops-api --region us-east1`
 - **Uptime**: `deploy.sh` creates a Cloud Monitoring uptime check on `/api/health` every 5 minutes. If your gcloud
   version can't, add it in the console: Monitoring → Uptime checks → create, HTTPS, the API host, path `/api/health`.
+- **Downtime alert**: with `ALERT_EMAILS=a@x.edu,b@x.edu`, `deploy/setup.sh` adds an alert that emails those addresses
+  (from `alerting-noreply@google.com`) when the uptime check fails from 2+ regions for 5 minutes, and again when it
+  recovers. The check is made by the first deploy, so run `setup.sh` once more after it. Alerts are free.
   Add an alerting policy on it to get emailed when the API is down.
 - **Cloud Run metrics** (requests, latency, errors, memory, instances) are on each service's Metrics tab.
 
