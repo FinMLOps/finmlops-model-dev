@@ -35,10 +35,13 @@ docker push --all-tags "$IMAGES/api"
 docker push "$IMAGES/web:$TAG"
 
 echo "==> deploying the API ($API)"
+# the site's address, so the API's / can point at it (empty on the very first deploy)
+WEB_URL=$(gcloud run services describe "$WEB" "${WHERE[@]}" --format 'value(status.url)' 2>/dev/null || true)
 # 2 GiB holds FinBERT on CPU, startup CPU boost loads it faster; MIN_INSTANCES=1 removes cold starts but costs more
 gcloud run deploy "$API" --image "$IMAGES/api:$TAG" "${WHERE[@]}" --allow-unauthenticated --quiet \
   --port 8080 --memory 2Gi --cpu 2 --cpu-boost --concurrency 8 --timeout 120 \
-  --min-instances "${MIN_INSTANCES:-0}" --max-instances 3 --labels "app=finmlops,commit=$TAG"
+  --min-instances "${MIN_INSTANCES:-0}" --max-instances 3 --set-env-vars "SITE_URL=$WEB_URL" \
+  --labels "app=finmlops,commit=$TAG"
 API_URL=$(gcloud run services describe "$API" "${WHERE[@]}" --format 'value(status.url)')
 
 echo "==> deploying the web app ($WEB), pointed at $API_URL"

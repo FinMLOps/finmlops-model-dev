@@ -303,8 +303,8 @@ def health():
 @app.get("/")
 def root():
     """this is only the API; anyone who opens it in a browser is pointed at the site"""
-    return {"service": "FinMLOps API", "site": "the website runs from web/: cd web && npm run dev, then "
-            "http://localhost:3000 (see api/UI_SETUP.md)", "health": "/api/health", "docs": "/docs"}
+    site = os.environ.get("SITE_URL") or "run web/ locally: cd web && npm run dev, then http://localhost:3000"
+    return {"service": "FinMLOps API", "site": site, "health": "/api/health", "docs": "/docs"}
 
 
 if __name__ == "__main__":
