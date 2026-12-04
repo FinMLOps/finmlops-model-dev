@@ -3,6 +3,7 @@
 uv run python -m scripts.deploy pull                    # the champion and registry.json from MODEL_BUCKET into bundle/
 uv run python -m scripts.deploy check API_URL [WEB_URL] # smoke test the deployed services
 uv run python -m scripts.deploy scores get | put        # the news scored by the bundled champion, cached in MODEL_BUCKET
+uv run python -m scripts.deploy scores previous       # the champion's latest cached scores, to only score new news
 """
 
 import hashlib
@@ -73,6 +74,20 @@ def get_scores():
     return True
 
 
+def get_previous_scores():
+    """download this champion's most recent cached scores (an older news snapshot) into outputs/, so scoring
+    only has to run the model on the new articles; False if there are none"""
+    version = json.loads((BUNDLE / "registry.json").read_text())["champion"]
+    gcs = storage.Client().bucket(registry.bucket_name())
+    blobs = [b for b in gcs.list_blobs(prefix=f"{PREFIX}/cache/scores-v{version}-")
+             if b.name.endswith(f"-{scoring_code()}.parquet")]
+    if not blobs:
+        return False
+    OUT_DIR.mkdir(exist_ok=True)
+    max(blobs, key=lambda b: b.updated).download_to_filename(str(SCORES))
+    return True
+
+
 def request(url, body=None, timeout=120):
     """(status, text) of a GET, or a POST when body is given; a cold Cloud Run service can take a while to answer"""
     data = json.dumps(body).encode() if body is not None else None
@@ -112,10 +127,12 @@ def main(args):
         print("smoke test passed:", json.dumps(check(*args[1:])))
     elif args == ["scores", "get"]:
         sys.exit(0 if get_scores() else 1)
+    elif args == ["scores", "previous"]:
+        sys.exit(0 if get_previous_scores() else 1)
     elif args == ["scores", "put"]:
         scores_blob().upload_from_filename(str(SCORES))
     else:
-        sys.exit("usage: python -m scripts.deploy pull | check API_URL [WEB_URL] | scores get | scores put")
+        sys.exit("usage: python -m scripts.deploy pull | check API_URL [WEB_URL] | scores get | put | previous")
 
 
 if __name__ == "__main__":

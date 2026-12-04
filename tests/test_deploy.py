@@ -64,3 +64,18 @@ def test_scores_are_cached_per_champion_and_news_snapshot(tmp_path, monkeypatch)
     deploy.scores_blob()
     name = bucket.blob.call_args[0][0]
     assert name.startswith(f"{deploy.PREFIX}/cache/scores-v3-") and name.endswith(f"-{deploy.scoring_code()}.parquet")
+
+
+def test_previous_scores_are_the_champions_newest(tmp_path, monkeypatch):
+    (tmp_path / "registry.json").write_text('{"champion": "3"}')
+    monkeypatch.setattr(deploy, "BUNDLE", tmp_path)
+    monkeypatch.setattr(deploy, "SCORES", tmp_path / "s.parquet")
+    code, p = deploy.scoring_code(), f"{deploy.PREFIX}/cache/scores-v3-"
+    blobs = [MagicMock(updated=1), MagicMock(updated=2), MagicMock(updated=3)]
+    blobs[0].name, blobs[1].name, blobs[2].name = f"{p}a-{code}.parquet", f"{p}b-{code}.parquet", f"{p}c-oldcode.parquet"
+    bucket = MagicMock(list_blobs=lambda prefix: [b for b in blobs if b.name.startswith(prefix)])
+    monkeypatch.setattr(deploy.storage, "Client", lambda: MagicMock(bucket=lambda name: bucket))
+    monkeypatch.setenv("MODEL_BUCKET", "b")
+    assert deploy.get_previous_scores()
+    blobs[1].download_to_filename.assert_called_once()  # newest with the current scoring code
+    blobs[0].download_to_filename.assert_not_called()

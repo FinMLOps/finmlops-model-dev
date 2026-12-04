@@ -107,15 +107,26 @@ def save_parquet(df, path):
 
 
 def score_news():
-    """label every article with the champion and cache it, so the dashboard never runs the model per page load"""
+    """label every article with the champion and cache it, so the dashboard never runs the model per page load.
+    Rows already in PRED_PATH from the same champion are reused, so only new articles go through the model."""
     model, tokenizer = champion()
+    version = str(champion_version())
     df = load_news()
-    probs = predict_probs(model, tokenizer, model_input(df))  # per ticker: "NVDA (NVIDIA): ..."
-    df["pred"] = [model.config.id2label[i] for i in probs.argmax(dim=-1).tolist()]
-    df["confidence"] = probs.max(dim=-1).values.tolist()
-    df["version"] = champion_version()
-    save_parquet(df, PRED_PATH)
-    print(f"scored {len(df)} articles -> {PRED_PATH}")
+    df["input"] = model_input(df)  # per ticker: "NVDA (NVIDIA): ..."
+    old = pd.read_parquet(PRED_PATH) if PRED_PATH.exists() else pd.DataFrame(columns=["version"])
+    old = old[old["version"].astype(str) == version]
+    if len(old):
+        old = old.assign(input=model_input(old)).drop_duplicates("input").set_index("input")[["pred", "confidence"]]
+    df = df.join(old, on="input") if len(old) else df.assign(pred=None, confidence=None)
+    new = df["pred"].isna()
+    if new.any():
+        probs = predict_probs(model, tokenizer, df.loc[new, "input"].tolist())
+        df.loc[new, "pred"] = [model.config.id2label[i] for i in probs.argmax(dim=-1).tolist()]
+        df.loc[new, "confidence"] = probs.max(dim=-1).values.tolist()
+    df["confidence"] = df["confidence"].astype(float)
+    df["version"] = version
+    save_parquet(df.drop(columns="input"), PRED_PATH)
+    print(f"scored {new.sum()} new articles, reused {(~new).sum()} -> {PRED_PATH}")
 
 
 def fetch_prices():
