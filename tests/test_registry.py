@@ -99,3 +99,22 @@ def test_publish_needs_a_champion(monkeypatch):
     monkeypatch.setattr(registry, "champion_version", lambda: None)
     with pytest.raises(RuntimeError, match="no champion"):
         registry.publish("b")
+
+
+def test_versions_use_the_gold_scores_of_the_selection_run(monkeypatch):
+    """a LoRA run's own test_* scores come from another set than the baseline's; the selection run scores both alike"""
+    def run(name, metrics):
+        return MagicMock(info=MagicMock(run_name=name), data=MagicMock(metrics=metrics))
+    select = run("select-v2", {"challenger_f1_macro": 0.74, "champion_f1_macro": 0.42, "f1_gain": 0.32})
+    client = MagicMock()
+    client.search_model_versions.return_value = [MagicMock(version="1", run_id="a"), MagicMock(version="2", run_id="b"),
+                                                 MagicMock(version="3", run_id="c")]
+    client.get_run.side_effect = lambda rid: {"a": run("baseline", {"f1_macro": 0.5}), "b": run("lora", {"test_f1_macro": 0.27}),
+                                              "c": run("lora", {"test_f1_macro": 0.6})}[rid]
+    client.search_runs.side_effect = lambda exp, query, **kw: [select] if query in ("params.challenger = '2'",
+                                                                                   "params.champion = '1'") else []
+    monkeypatch.setattr(registry, "MlflowClient", lambda: client)
+    monkeypatch.setattr(registry, "champion_version", lambda: "2")
+    monkeypatch.setattr(registry.mlflow, "get_experiment_by_name", lambda name: MagicMock(experiment_id="0"))
+    scores = {r["version"]: r["f1_macro"] for r in registry.versions()}
+    assert scores == {3: 0.6, 2: 0.74, 1: 0.42}  # v3 was never compared: its own test score

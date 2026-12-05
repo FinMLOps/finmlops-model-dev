@@ -87,15 +87,30 @@ def promote(version):
     MlflowClient().set_registered_model_alias(NAME, "champion", version)
 
 
+def eval_metrics(client, version):
+    """a version's scores on the eval set (the gold set), from the latest selection run that compared it; {} if none"""
+    experiment = mlflow.get_experiment_by_name(NAME).experiment_id
+    for role in ("challenger", "champion"):
+        runs = client.search_runs([experiment], f"params.{role} = '{version}'",
+                                  order_by=["attributes.start_time DESC"], max_results=1)
+        if runs:
+            return {k.removeprefix(f"{role}_"): v for k, v in runs[0].data.metrics.items() if k.startswith(f"{role}_")}
+    return {}
+
+
 def versions():
-    """every registered version with the metrics its run logged (test_* for LoRA runs, plain for the baseline)"""
+    """every registered version with its scores: on the gold set when a selection run compared it, so every version
+    is scored on the same rows; otherwise what its own run logged (test_* for LoRA runs, plain for the baseline)"""
     client = MlflowClient()
     champ = champion_version()
     out = []
     for v in client.search_model_versions(f"name='{NAME}'"):
         run = client.get_run(v.run_id)
-        m = run.data.metrics
-        p = "test_" if "test_f1_macro" in m else ""
+        m = eval_metrics(client, v.version)
+        p = ""
+        if not m:
+            m = run.data.metrics
+            p = "test_" if "test_f1_macro" in m else ""
         out.append({
             "version": int(v.version),
             "run": run.info.run_name,
