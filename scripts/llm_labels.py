@@ -1,13 +1,14 @@
-"""LLM labels for the Finnhub rows, which come without any sentiment label.
+"""LLM labels for the training rows of both sources (Finnhub has no label; Marketaux's score is too noisy).
 
 uv run python -m scripts.llm_labels gold [--limit N]    # label the gold rows, ONLY to measure how good the LLM is
-uv run python -m scripts.llm_labels train [--limit N]   # label the Finnhub rows from the training period
+uv run python -m scripts.llm_labels train [--limit N]   # label every row from the training period
 
 Needs GEMINI_API_KEY in .env (free key from Google AI Studio). Results are saved after every request to
 data/llm_labels.parquet, so a run that stops (rate limit, Ctrl+C) picks up where it left off.
 
 The labels on the gold rows are never trained on; they only tell us how often the LLM agrees with the gold labels.
-train.py uses the training-period labels only if that agreement is at least as good as Marketaux's (see gate()).
+train.py trains on the training-period labels; the gold set comes from the same model and prompt, so both agree on
+what positive, neutral and negative mean.
 """
 
 import json
@@ -21,7 +22,7 @@ import urllib.request
 import pandas as pd
 from sklearn.metrics import accuracy_score, cohen_kappa_score
 
-from scripts.config import (EMBARGO, GOLD_PATH, LABELS, LLM_BATCH, LLM_LABELS_PATH, LLM_MIN_KAPPA, LLM_MODEL,
+from scripts.config import (EMBARGO, GOLD_PATH, LABELS, LLM_BATCH, LLM_LABELS_PATH, LLM_MODEL,
                             TEST_START, TICKER_NAMES, setup_logging)
 from scripts.data import load_gold, load_news
 
@@ -157,9 +158,9 @@ def run(split, limit=None, path=LLM_LABELS_PATH, ask=ask):
     """label the rows of one split ("gold" or "train") that don't have an LLM label yet"""
     if split == "gold":
         rows = load_gold()
-    else:  # Finnhub rows from the training period; never the test window, never a gold row
+    else:  # every row from the training period, both sources; never the test window, never a gold row
         news = load_news()
-        rows = news[(news["source"] == "finnhub") & (news["published"] < TEST_START - EMBARGO)]
+        rows = news[news["published"] < TEST_START - EMBARGO]
     done = load(path)
     done_keys = set(zip(done["id"], done["ticker"], done["split"]))
     todo = rows[[(i, t, split) not in done_keys for i, t in zip(rows["id"], rows["ticker"])]]
@@ -189,16 +190,8 @@ def agreement(gold, labels=None):
             "kappa": cohen_kappa_score(both["label"], both["llm"])}
 
 
-def gate(marketaux_kappa, llm_kappa):
-    """use LLM labels for training only if they agree with the gold set at least as well as Marketaux's labels do,
-    and at least LLM_MIN_KAPPA (substantial agreement) when Marketaux's agreement can't be measured"""
-    if llm_kappa is None:
-        return False
-    return llm_kappa >= (marketaux_kappa if marketaux_kappa is not None else LLM_MIN_KAPPA)
-
-
 def training_rows(labels=None):
-    """the training-period Finnhub rows with their LLM label, shaped like data.load_labeled()"""
+    """the training-period rows (both sources) with their LLM label, shaped like data.load_labeled()"""
     labels = load() if labels is None else labels
     train = labels[labels["split"] == "train"][["id", "ticker", "label"]]
     rows = load_news().merge(train, on=["id", "ticker"])

@@ -49,12 +49,12 @@ def test_load_labeled_keeps_scored_marketaux_and_drops_score(monkeypatch, make_n
 
 
 def test_split_by_date_never_mixes_past_and_future(make_news):
-    days = ["2026-10-20", "2026-10-25", "2026-10-30", "2026-11-03", "2026-11-05", "2026-11-07", "2026-11-13"]
+    days = ["2026-11-07", "2026-11-12", "2026-11-17", "2026-11-21", "2026-11-23", "2026-11-25", "2026-12-06"]
     df = make_news([{"id": str(i), "published": d} for i, d in enumerate(days)])
     train, val = data.split_by_date(df, val_frac=0.2)
     assert train["published"].max() < val["published"].min()
     assert val["published"].max() < data.TEST_START - data.EMBARGO  # the gap and the test window never reach training
-    assert len(train) + len(val) == 4  # 5 Nov 00:00 falls inside the 24h gap
+    assert len(train) + len(val) == 4  # 23 Nov 00:00 falls inside the 24h gap
     with pytest.raises(ValueError, match="nothing to train on"):
         data.split_by_date(df[df["published"] >= data.TEST_START])
 
@@ -111,10 +111,10 @@ def test_load_gold_rejects_bad_files(tmp_path, monkeypatch, make_news, rows, err
 
 
 def test_sample_gold(tmp_path, monkeypatch, make_news):
-    rows = [{"id": f"f{i}", "source": "finnhub", "ticker": t, "published": "2026-11-07"}
+    rows = [{"id": f"f{i}", "source": "finnhub", "ticker": t, "published": "2026-11-25"}
             for t in ["AAPL", "MSFT"] for i in range(5)]
     rows += [{"id": "f-early", "source": "finnhub", "published": "2026-10-01"}]  # training period: never gold
-    rows += [{"id": "m-in", "published": "2026-11-07"}, {"id": "m-early", "published": "2026-10-01"}]
+    rows += [{"id": "m-in", "published": "2026-11-25"}, {"id": "m-early", "published": "2026-10-01"}]
     monkeypatch.setattr(data, "load_news", lambda: make_news(rows))
     path = tmp_path / "todo.csv"
     out = data.sample_gold(n_finnhub=3, n_marketaux=2, path=path)
@@ -127,7 +127,7 @@ def test_sample_gold(tmp_path, monkeypatch, make_news):
 
 
 def test_sample_gold_never_overwrites_labels_by_accident(tmp_path, monkeypatch, make_news):
-    monkeypatch.setattr(data, "load_news", lambda: make_news([{"source": "finnhub", "published": "2026-11-07"}]))
+    monkeypatch.setattr(data, "load_news", lambda: make_news([{"source": "finnhub", "published": "2026-11-25"}]))
     path = tmp_path / "todo.csv"
     path.write_text("half-labeled work")
     with pytest.raises(FileExistsError, match="--force"):

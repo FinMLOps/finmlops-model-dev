@@ -20,10 +20,10 @@ def test_decide_flags_drift_and_decay_only_past_their_thresholds():
 
 
 def test_windows_never_mix_the_held_out_window_with_new_news(make_news):
-    df = make_news([{"published": "2026-10-01"}, {"published": "2026-11-08"}, {"published": "2026-11-14"}])
+    df = make_news([{"published": "2026-10-01"}, {"published": "2026-11-25"}, {"published": "2026-12-06"}])
     train, held_out, new = monitor.windows(df)
     assert [len(train), len(held_out), len(new)] == [1, 1, 1]
-    assert new["published"].iloc[0].day == 14
+    assert new["published"].iloc[0].day == 6
 
 
 def test_held_out_score_is_computed_once_per_champion(make_news, monkeypatch):

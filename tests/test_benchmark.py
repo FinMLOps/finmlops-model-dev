@@ -15,11 +15,11 @@ def frozen(tmp_path, monkeypatch):
 
 def test_build_keeps_scored_marketaux_in_the_window(monkeypatch, frozen, make_news):
     news = make_news([
-        {"id": "in", "published": "2026-11-07", "sentiment_score": -0.5},
-        {"id": "early", "published": "2026-11-01"},
-        {"id": "late", "published": "2026-11-13"},
-        {"id": "finnhub", "source": "finnhub", "published": "2026-11-07"},
-        {"id": "no-score", "published": "2026-11-07", "sentiment_score": None},
+        {"id": "in", "published": "2026-11-25", "sentiment_score": -0.5},
+        {"id": "early", "published": "2026-11-20"},
+        {"id": "late", "published": "2026-12-06"},
+        {"id": "finnhub", "source": "finnhub", "published": "2026-11-25"},
+        {"id": "no-score", "published": "2026-11-25", "sentiment_score": None},
     ])
     monkeypatch.setattr(benchmark, "load_news", lambda: news)
     df = benchmark.build()
@@ -31,11 +31,11 @@ def test_build_keeps_scored_marketaux_in_the_window(monkeypatch, frozen, make_ne
 
 
 def test_get_freezes_the_rows_once(monkeypatch, frozen, make_news):
-    news = make_news([{"id": "1", "published": "2026-11-07", "sentiment_score": -0.5}])
+    news = make_news([{"id": "1", "published": "2026-11-25", "sentiment_score": -0.5}])
     monkeypatch.setattr(benchmark, "load_news", lambda: news)
     assert benchmark.get()["label"].tolist() == ["negative"]
     assert frozen.exists()
-    newer = make_news([{"id": "1", "published": "2026-11-07"}, {"id": "2", "published": "2026-11-08"}])
+    newer = make_news([{"id": "1", "published": "2026-11-25"}, {"id": "2", "published": "2026-11-26"}])
     monkeypatch.setattr(benchmark, "load_news", lambda: newer)  # e.g. after `dvc update`
     assert benchmark.get()["id"].tolist() == ["1"]  # still the frozen rows
 

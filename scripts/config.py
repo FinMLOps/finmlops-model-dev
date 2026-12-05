@@ -27,15 +27,15 @@ THRESHOLDS = [0.10, LABEL_THRESHOLD, 0.25]  # cut-offs we compare, to show how m
 VAL_FRAC = 0.1  # latest share of the pre-benchmark news used for validation
 # frozen benchmark window (see benchmark.py): news in [TEST_START, TEST_END) is never trained on.
 # Rows after TEST_END are ignored until we deliberately re-cut the benchmark with new dates.
-TEST_START = pd.Timestamp("2026-11-06", tz="UTC")
-TEST_END = pd.Timestamp("2026-11-12", tz="UTC")
+TEST_START = pd.Timestamp("2026-11-24", tz="UTC")
+TEST_END = pd.Timestamp("2026-12-05", tz="UTC")  # exclusive: the window ends with Dec 4
 # gap between training and test: news from the last EMBARGO before TEST_START is used for neither, so a story that
 # breaks the day before the test window can't end up on both sides
 EMBARGO = pd.Timedelta(hours=24)
-# gold set, all from the test window: mostly Finnhub (what users see), plus Marketaux rows so we can measure how often
-# Marketaux's score agrees with the gold labels. GOLD_SHARED of the rows get a second annotator, for agreement.
-GOLD_FINNHUB_PER_TICKER = 100
-GOLD_MARKETAUX_PER_TICKER = 15
+# gold set: every row of the test window, both sources (more than any ticker has, so nothing is sampled away).
+# GOLD_SHARED of the rows are marked for a second annotator, for agreement.
+GOLD_FINNHUB_PER_TICKER = 100_000
+GOLD_MARKETAUX_PER_TICKER = 100_000
 GOLD_SHARED = 0.15
 
 # model and training
@@ -52,12 +52,10 @@ EVAL_BATCH_SIZE = 32
 N_TRIALS = 10  # Optuna trials per `tune`
 SHAP_ROWS = 30  # headlines SHAP explains in analysis.py (each costs hundreds of model passes; slow on CPU)
 
-# LLM labels for the unlabeled Finnhub rows (scripts/llm_labels.py); used for training only if they agree with the
-# gold set at least as well as Marketaux's labels do
+# LLM labels for the training rows of both sources (scripts/llm_labels.py), from the same model and prompt as the gold set
 LLM_MODEL = "gemini-3.5-flash"  # override with LLM_MODEL in .env (2.5 models are closed to new keys)
-LLM_BATCH = 25  # headlines per request
+LLM_BATCH = 100  # headlines per request; the long prompt is shared by more rows (about 23% cheaper than 25)
 USE_LLM_LABELS = True
-LLM_MIN_KAPPA = 0.6  # "substantial" agreement; the bar when Marketaux's own agreement can't be measured
 
 # slice analysis (scripts/slices.py): metrics per ticker, source, publisher, length; warn when slices drift apart
 MIN_SLICE_ROWS = 20  # smaller slices are too noisy to judge

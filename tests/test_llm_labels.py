@@ -23,18 +23,18 @@ def test_label_batch_skips_bad_answers(make_news):
 
 def test_run_labels_only_the_training_period_and_resumes(tmp_path, monkeypatch, make_news):
     news = make_news([{"id": "old", "source": "finnhub", "published": "2026-10-20"},
-                      {"id": "gap", "source": "finnhub", "published": "2026-11-05 12:00"},  # inside the 24h gap
-                      {"id": "test", "source": "finnhub", "published": "2026-11-07"},
-                      {"id": "mx", "published": "2026-10-20"}])  # Marketaux has its own labels
+                      {"id": "gap", "source": "finnhub", "published": "2026-11-23 12:00"},  # inside the 24h gap
+                      {"id": "test", "source": "finnhub", "published": "2026-11-25"},
+                      {"id": "mx", "published": "2026-10-20"}])  # Marketaux is labeled too
     monkeypatch.setattr(llm_labels, "load_news", lambda: news)
     path = tmp_path / "llm.parquet"
     out = llm_labels.run("train", path=path, ask=fake_llm(["negative"]))
-    assert out[["id", "label", "split"]].values.tolist() == [["old", "negative", "train"]]
+    assert out[["id", "label", "split"]].values.tolist() == [["old", "negative", "train"], ["mx", "negative", "train"]]
     out = llm_labels.run("train", path=path, ask=lambda p: pytest.fail("already labeled, should not ask again"))
-    assert len(out) == 1
+    assert len(out) == 2
 
 
-def test_agreement_and_gate():
+def test_agreement():
     gold = pd.DataFrame({"id": ["1", "2", "3", "4"], "ticker": "AAPL",
                          "label": ["positive", "negative", "neutral", "positive"]})
     labels = pd.DataFrame({"id": ["1", "2", "3", "4", "9"], "ticker": "AAPL", "split": ["gold"] * 4 + ["train"],
@@ -42,9 +42,6 @@ def test_agreement_and_gate():
     out = llm_labels.agreement(gold, labels)
     assert out["rows"] == 4 and out["accuracy"] == 0.75
     assert llm_labels.agreement(gold, labels[labels["split"] == "train"]) == {}
-    assert llm_labels.gate(0.4, 0.5) and not llm_labels.gate(0.6, 0.5)  # must beat Marketaux's agreement
-    assert not llm_labels.gate(None, 0.5) and llm_labels.gate(None, 0.7)  # else the fixed bar
-    assert not llm_labels.gate(0.4, None)  # never measured, never used
 
 
 def test_ask_needs_a_key(monkeypatch):

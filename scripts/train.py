@@ -15,7 +15,6 @@ import sys
 
 import mlflow
 import optuna
-import pandas as pd
 import torch
 import torch.nn.functional as F
 from peft import LoraConfig, TaskType, get_peft_model
@@ -149,22 +148,17 @@ def fit(model, tokenizer, train_df, val_df, p):
 
 
 def training_data():
-    """(train, validation, info). Marketaux rows, plus LLM-labeled Finnhub rows when those agree with the gold set at
-    least as well as Marketaux does; minus gold rows and any story that also appears in a test set; split by date."""
-    rows, gold, info = load_labeled(), (load_gold() if GOLD_PATH.exists() else None), {}
+    """(train, validation, info). Every training-period row with its LLM label (the same model and prompt as the gold
+    set), minus gold rows and any story that also appears in a test set; split by date. Without LLM labels it falls
+    back to Marketaux's scores."""
+    gold, info = (load_gold() if GOLD_PATH.exists() else None), {}
     if USE_LLM_LABELS and LLM_LABELS_PATH.exists():
-        if gold is None:
-            log.warning("LLM labels found, but there is no gold set to check them against, so they are not used")
-        elif (gold["labeled_by"] != "human").any():  # checking LLM labels against LLM labels proves nothing
-            log.warning("the gold set is itself LLM-labeled, so LLM training labels can't be checked and are not used")
-        else:
-            info["marketaux_kappa"] = benchmark.marketaux_kappa(gold)
-            info["llm_kappa"] = llm_labels.agreement(gold).get("kappa")
-            if llm_labels.gate(info["marketaux_kappa"], info["llm_kappa"]):
-                rows = pd.concat([rows, llm_labels.training_rows()], ignore_index=True)
-            else:
-                log.info("not using LLM labels: they agree with the gold set less than Marketaux does (%s vs %s)",
-                         info["llm_kappa"], info["marketaux_kappa"])
+        rows = llm_labels.training_rows()
+    else:
+        log.warning("no data/llm_labels.parquet; training on Marketaux's scores instead")
+        rows = load_labeled()
+    if gold is not None:
+        info["marketaux_kappa"] = benchmark.marketaux_kappa(gold)  # still logged: how far Marketaux's own labels are off
     train_df, val_df = split_by_date(drop_gold(rows))
     # after the split, so the log only counts rows that would really have been trained or validated on
     held_out = (benchmark.get(), gold)

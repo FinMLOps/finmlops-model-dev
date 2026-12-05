@@ -95,7 +95,7 @@ if __name__ == "__main__":
     if "--ollama" in args:
         run(args[args.index("--model") + 1] if "--model" in args else DEFAULT_MODEL, limit)
     else:
-        from scripts.config import LLM_MODEL
+        from scripts.config import LLM_BATCH, LLM_MODEL
 
         model = os.getenv("LLM_MODEL") or LLM_MODEL
-        run(model, limit, ask=lambda prompt: llm_labels.ask(prompt, model), provider="gemini", batch=25)
+        run(model, limit, ask=lambda prompt: llm_labels.ask(prompt, model), provider="gemini", batch=LLM_BATCH)
