@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.jpg" alt="FinMLOps bull and bear logo" width="140">
+  <img src="docs/assets/logo.png" alt="FinMLOps bull and bear logo" width="140">
 </p>
 
 <h1 align="center">FinMLOps: News Sentiment for the Magnificent 7</h1>
