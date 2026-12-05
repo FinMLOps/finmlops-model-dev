@@ -6,7 +6,7 @@ We went through the model development guidelines one point at a time and wrote d
 > All paths are from the root of the repo. The data pipeline is its own repo ([finmlops-data-pipeline](https://github.com/FinMLOps/finmlops-data-pipeline)), so this whole repo is the model and there's no extra `Model-Development/` folder.
 
 > [!NOTE]
-> We skipped the bias detection parts of the rubric (2.4, 2.5, 6, 7.3, 8.5 and 8.6). Our data is stock market news about 7 companies, with no people or demographic groups in it, the same reason we gave in the data pipeline submission. [`scripts/slices.py`](../scripts/slices.py) still writes a per-ticker, source, publisher, length and mixed-signal report for every challenger (see [Slice report](#slice-report)), but we don't present it as bias detection.
+> Our data has no people in it, so there are no demographic groups to slice by. The groups that matter for a news sentiment model are the **companies** (a model that is worse on one stock misleads everyone following it), the **sources and publishers** the news comes from, **headline length**, and **mixed-signal headlines**. Bias detection (2.4, 2.5, 6, 7.3, 8.5, 8.6) slices by those; see [section 6](#6-model-bias-detection-using-slicing-techniques).
 
 All results below come from data snapshot `c04d3a05` (the data pipeline's 4 Dec snapshot, 35,456 rows), with the gold set covering 24 Nov to 4 Dec 2026. The pipeline (`uv run python -m scripts.pipeline --tune`) ran on a free Kaggle notebook with an NVIDIA T4 GPU on 5 Dec 2026.
 
@@ -69,6 +69,17 @@ We compare two kinds of model: pretrained FinBERT as it is (the baseline), and F
 | The validation threshold: macro F1 of at least 0.60 | `MIN_F1` in [`scripts/config.py`](../scripts/config.py), `decide()` in [`scripts/pipeline.py`](../scripts/pipeline.py) |
 
 **Why macro F1.** The dashboard shows net sentiment (% positive − % negative) and the top positive and negative headlines, so the positive and negative calls are what matter. The gold set is 72.0% neutral: a model that always says "neutral" would get 0.720 accuracy while finding nothing. Macro F1 averages the three labels' F1 equally, so missing the rare positive and negative headlines counts as much as missing neutral ones.
+
+### 2.4 and 2.5 Bias detection and the code that checks it
+
+| What | Where |
+|---|---|
+| Slice the gold set by ticker, source, publisher, headline length and mixed signal, with [Fairlearn](https://fairlearn.org)'s `MetricFrame` (accuracy, macro F1, rows per slice) | `features()`, `analyze()` in [`scripts/slices.py`](../scripts/slices.py) |
+| Flag a slice feature when its best and worst slice (20+ rows each) are more than 0.15 accuracy apart | `MIN_SLICE_ROWS`, `MAX_SLICE_GAP` in [`scripts/config.py`](../scripts/config.py) |
+| Write a report and a chart per feature, with mitigation suggestions for a flagged one (more labels, re-sampling, re-weighting) | `report()`, `MITIGATION` |
+| Run it on every challenger, log it to MLflow, put a warning in the email | `run()` in [`scripts/pipeline.py`](../scripts/pipeline.py) |
+
+Results and what we did about them: [section 6](#6-model-bias-detection-using-slicing-techniques).
 
 ### 2.6 Pushing the model to a registry
 
@@ -209,21 +220,7 @@ v2 passed all three (0.740 macro F1; a gain of +0.300 even at the low end of the
 
 *Confusion matrices on the gold set (5,666 rows, 4,080 of them neutral). Pretrained FinBERT calls only 1,658 of the neutral headlines neutral and splits the rest between negative (1,158) and positive (1,264). v2 keeps 3,457 of them neutral, and still finds more of the real positive (550 of 798, vs 413) and negative (655 of 788, vs 530) ones.*
 
-### Slice report
-
-Every challenger also gets a slice report ([`scripts/slices.py`](../scripts/slices.py)): accuracy and macro F1 per ticker, source, publisher, headline length and mixed-signal headlines, on the gold set. A gap above 0.15 between the best and worst slice (with at least 20 rows) is flagged in the report and the email.
-
-| Slice | Best | Worst | Gap |
-|---|---|---|---|
-| Ticker | MSFT 0.879 | TSLA 0.750 | 0.13 |
-| Source | Marketaux 0.877 | Finnhub 0.818 | 0.06 |
-| Publisher | thestockmarketwatch.com 0.976 (83 rows) | Benzinga 0.812 | **0.16, flagged** |
-| Length | medium 0.839 | long 0.785 | 0.05 |
-| Mixed signal | clear 0.836 | mixed 0.557 (271 rows) | **0.28, flagged** |
-
-- **Mixed-signal headlines** ("beats on revenue, but guidance disappoints") are the real weak spot. Even here v2 beats pretrained FinBERT (0.557 vs 0.487), but they're hard by nature: the label depends on judging which half matters more.
-- **The publisher gap** comes mostly from a small, easy publisher at the top (83 templated headlines); Yahoo, 81% of the rows, sits at 0.816, close to the overall 0.823.
-- **TSLA** is the weakest ticker (0.750; also 0.664 on validation). Our guess: Tesla news often mixes the company with its CEO's other ventures and politics, which makes "good or bad for the stock" harder to read from the text.
+The same run also checked v2 for bias across slices of the gold set: see [section 6](#6-model-bias-detection-using-slicing-techniques).
 
 ## 5. Model sensitivity analysis
 
@@ -253,12 +250,55 @@ What we take from it:
 - **The summary helps now.** v2 scores 0.740 with headline + summary and 0.691 on the headline alone. Pretrained FinBERT was the other way round on the old data (0.460 headline only vs 0.395), because it was trained on single sentences; fine-tuning on headline + summary taught the model to use the extra context.
 - **The learning rate is what to get right.** Trials below 3e-5 barely learned in 2–4 epochs; LoRA rank and alpha hardly matter, so a future search should spend its trials on learning rate and dropout.
 
+## 6. Model bias detection (using slicing techniques)
+
+**6.1 Slicing and 6.2 metrics across slices.** Every challenger is scored on each slice of the gold set ([`scripts/slices.py`](../scripts/slices.py), Fairlearn `MetricFrame`), and the gaps are logged to MLflow (`slice_gap_*` metrics, the report and charts as artifacts of the `select-vN` run). For v2 on the 5,666 gold rows:
+
+| Slice | Best | Worst | Accuracy gap |
+|---|---|---|---|
+| Ticker | MSFT 0.879 | TSLA 0.750 | 0.13 |
+| Source | Marketaux 0.877 | Finnhub 0.818 | 0.06 |
+| Publisher | thestockmarketwatch.com 0.976 (83 rows) | Benzinga 0.812 | **0.16, flagged** |
+| Length | medium 0.839 | long 0.785 | 0.05 |
+| Mixed signal | clear 0.836 | mixed 0.557 (271 rows) | **0.28, flagged** |
+
+![Accuracy by ticker](assets/slices_ticker.png)
+
+*Accuracy per ticker for v2 on the gold set. TSLA trails the others but is above 0.75; v1 was below 0.50 on every ticker.*
+
+| Accuracy by publisher | Accuracy by mixed signal |
+|---|---|
+| ![Accuracy by publisher](assets/slices_publisher.png) | ![Accuracy by mixed signal](assets/slices_mixed_signal.png) |
+
+*The two flagged features. The publisher gap comes from a small, easy publisher at the top; mixed-signal headlines are the real weak spot.*
+
+What the flags mean:
+- **Mixed-signal headlines** ("beats on revenue, but guidance disappoints") are the one real disparity: 0.557 against 0.836. Even so, v2 is better on them than pretrained FinBERT (0.487). They're hard by nature, since the label depends on which half matters more, and the LLM labels on them are the least certain too.
+- **Publisher:** the gap is set by thestockmarketwatch.com at the top (83 templated headlines, 0.976). Yahoo, 81% of the rows, sits at 0.816, close to the overall 0.823; the weakest publisher, Benzinga, is at 0.812. No publisher is singled out for bad results.
+- **Ticker:** a 0.13 gap, under the 0.15 threshold. Our guess for TSLA: its news often mixes the company with its CEO's other ventures and politics, which makes "good or bad for the stock" harder to read from the text.
+
+**6.3 Bias mitigation.** What is built in, for every model:
+
+| Mitigation | Against | Where |
+|---|---|---|
+| **Re-weighting:** the loss weighs each label by its inverse frequency | a model that ignores the rare positive and negative headlines (77% of training labels are neutral) | `class_weights()` in [`scripts/train.py`](../scripts/train.py) |
+| **A fairness constraint at selection:** a challenger may not be worse than the champion on any ticker (0.02 allowed) | a model that wins on average by getting worse on one company | `is_better()` in [`scripts/evaluate.py`](../scripts/evaluate.py) |
+| **The ticker in the input** (`NVDA (NVIDIA): ...`) | one text getting two different labels for two companies, which would pull the model toward whichever ticker is more common | `model_input()` in [`scripts/data.py`](../scripts/data.py) |
+| **Labeling every row of both sources** (training and gold) | slices left out of training or testing: before, training had only Marketaux and the gold set was a sample | [`scripts/llm_labels.py`](../scripts/llm_labels.py), [section 2.1](#21-loading-data-from-the-data-pipeline) |
+
+**6.4 Documenting it, and the trade-offs.** For the two flagged features we chose not to apply more mitigation in this round:
+- **Mixed signal:** re-weighting or oversampling the 271 mixed headlines would train harder on the labels we trust least (they're the ones where even the LLM has to judge which half wins), and could make the model call clear headlines mixed. The better fix is more and better labels: hand-label mixed headlines and add them to training, which is the first item in [What comes next](#what-comes-next).
+- **Publisher:** the gap isn't a weak group but one easy publisher, so there is nothing to correct; we keep it flagged so a real gap would show.
+
+The trade-off we did make is the per-ticker rule: it can keep a challenger with a higher average out if it's worse on one stock. We accept that, since a user following that stock would get worse labels.
+
 ## 7. CI/CD pipeline automation
 
 | Rubric point | How | Where |
 |---|---|---|
 | 7.1 Training on new code | GitHub Actions runs the tests, then the whole pipeline, when started by hand (optionally with `--tune`). Starting it on every push to `main` that changes model code, the data snapshot, the gold set or the dependencies is written in the workflow but commented out: each run costs CI time (training on CPU is slow), so retraining is a person's decision. It pulls the data with DVC using a Google Cloud service account (`GCP_SA_KEY` secret) | [`.github/workflows/train.yml`](../.github/workflows/train.yml) |
 | 7.2 Automated validation | the pipeline scores the challenger on the gold set; below 0.60 macro F1 it exits with code 1 and the workflow fails | `decide()`, `main()` in [`scripts/pipeline.py`](../scripts/pipeline.py) |
+| 7.3 Automated bias detection | every pipeline run writes the slice report for the challenger, logs the gaps and charts to MLflow, and puts a warning in the email when a slice falls behind; a challenger worse than the champion on any ticker is not promoted | `run()` in [`scripts/pipeline.py`](../scripts/pipeline.py), `is_better()` |
 | 7.4 Registry push | a promoted model is copied to `gs://finmlops-models` (`MODEL_BUCKET` repo variable) before it becomes the champion | `run()` in [`scripts/pipeline.py`](../scripts/pipeline.py) |
 | 7.5 Notifications | every pipeline result and crash is emailed from the pipeline itself; the workflow also emails when training or the tests fail | `notify()` in [`scripts/pipeline.py`](../scripts/pipeline.py), the email steps in both workflows |
 | 7.6 Rollback | if the challenger isn't better, the `champion` alias doesn't move; if the GCS upload fails, the alias doesn't move either | `decide()`, `run()`; `test_a_failed_upload_keeps_the_old_champion` |
@@ -282,6 +322,8 @@ What we take from it:
 | 8.2 Loading data from the data pipeline | [`scripts/data.py`](../scripts/data.py), [`data/news.parquet.dvc`](../data/news.parquet.dvc) ([2.1](#21-loading-data-from-the-data-pipeline)) |
 | 8.3 Training and selecting the best model | [`scripts/train.py`](../scripts/train.py), [`scripts/pipeline.py`](../scripts/pipeline.py) ([2.2](#22-training-and-selecting-the-best-model), [4](#how-the-final-model-is-chosen)) |
 | 8.4 Model validation | [`scripts/evaluate.py`](../scripts/evaluate.py), [`scripts/benchmark.py`](../scripts/benchmark.py) ([2.3](#23-model-validation)) |
+| 8.5 Bias checking | [`scripts/slices.py`](../scripts/slices.py): the report and one chart per slice feature ([6](#6-model-bias-detection-using-slicing-techniques)) |
+| 8.6 Model selection after bias checking | `decide()` in [`scripts/pipeline.py`](../scripts/pipeline.py) with `is_better()` in [`scripts/evaluate.py`](../scripts/evaluate.py): promotion needs the per-ticker check as well as the macro F1 gain ([4](#how-the-final-model-is-chosen)) |
 | 8.7 Pushing to a registry | [`scripts/registry.py`](../scripts/registry.py) ([2.6](#26-pushing-the-model-to-a-registry)) |
 
 ### Tests
