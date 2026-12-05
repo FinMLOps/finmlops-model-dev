@@ -20,22 +20,23 @@ flowchart LR
     T -. every run .-> ML[(MLflow)]
 ```
 
-**Data** ([`scripts/data.py`](../scripts/data.py)) loads `news.parquet` and checks it has the columns and tickers we expect. Marketaux gives each article a sentiment score for each ticker (-1 to 1), and we turn that into a label: above +0.15 is positive, below -0.15 is negative, anything in between is neutral. The score is then dropped so the model can't cheat by reading it. We split by date, not randomly, because news about the same event comes out in bursts and a random split would put near-copies of the same story in both train and test. So the model trains on older news and is tested on newer news, which is also how it would be used for real. News from the 24 hours before the test window is used for neither (a gap, so a story that breaks the day before can't land on both sides), and any training row that repeats a test headline or URL, from either source, is dropped.
+**Data** ([`scripts/data.py`](../scripts/data.py)) loads `news.parquet` and checks it has the columns and tickers we expect. Every row's label comes from one LLM, Gemini 3.5 Flash, following one written prompt (see [LLM labels](#llm-labels)), for the training rows and the gold set alike, so training and testing agree on what positive, neutral and negative mean. Marketaux's own sentiment score (-1 to 1, a label at ±0.15) is kept only as a fallback and for comparison, and is dropped from the input so the model can't read it. We split by date, not randomly, because news about the same event comes out in bursts and a random split would put near-copies of the same story in both train and test. So the model trains on older news and is tested on newer news, which is also how it would be used for real. News from the 24 hours before the test window is used for neither (a gap, so a story that breaks the day before can't land on both sides), and any training row that repeats a test headline or URL, from either source, is dropped.
 
 The model always reads the ticker and company in front of the text, like `NVDA (NVIDIA): Nvidia beats estimates...`. One article about two companies is two rows with the same text, and 38% of our Marketaux articles mention more than one ticker, often with a different sentiment for each (good for NVDA, bad for AMD). Without the ticker the model would see the same input with two different labels.
 
-**Which data does what.** Only Marketaux comes with labels, but 94% of our news (and of what the dashboard shows) is Finnhub, mostly from Yahoo. So we train where the labels are and test where the users are:
+**Which data does what.** 94% of our news (and of what the dashboard shows) is Finnhub, mostly from Yahoo, which comes with no label at all; Marketaux's score agrees with the gold labels only at chance level (Cohen's kappa 0.026). So every row is labeled by the same LLM:
 
-| | Data | Labels |
-|---|---|---|
-| Training | Marketaux, before the test window | Marketaux score (plus LLM labels for Finnhub, if they pass the gold check, see below) |
-| Validation (best epoch, Optuna) | Marketaux, the newest part before the test window | Marketaux score |
-| **Test that decides promotion** | **Gold set from the test window, mostly Finnhub** | LLM labels (Gemini), see [Gold set](#gold-set) |
-| Secondary test | Marketaux, 6 to 12 Nov (the benchmark) | Marketaux score |
+| | Data | Labels | Rows |
+|---|---|---|---|
+| Training | both sources, 1 Oct to 22 Nov | LLM | 21,942 |
+| Validation (best epoch, Optuna) | the newest 10% of that | LLM | 2,439 |
+| Gap | the 24 hours before the test window | not used | |
+| **Test that decides promotion** | **Gold set: every row from 24 Nov to 4 Dec, both sources** | **LLM**, see [Gold set](#gold-set) | **5,666** |
+| Secondary test | Marketaux, 24 Nov to 4 Dec (the benchmark) | Marketaux score | 463 |
 
-**Benchmark** ([`scripts/benchmark.py`](../scripts/benchmark.py)) freezes the test set: Marketaux news from 6 Nov up to 12 Nov 2026. The rows are saved once as `data/benchmark_20261106_20261112.parquet` and never rebuilt, so every model is compared on exactly the same articles, even after we pull newer data. Only the rows are frozen: the labels are made again from the stored Marketaux score every time, so they always follow the current cut-off. Pretrained FinBERT scores it first, and that score is the baseline to beat. It also shows how much the results move if the ±0.15 cut-off were 0.10 or 0.25, and how often Marketaux agrees with the gold labels.
+**Benchmark** ([`scripts/benchmark.py`](../scripts/benchmark.py)) freezes the test set: Marketaux news from 24 Nov to 4 Dec 2026. The rows are saved once as `data/benchmark_20261124_20261205.parquet` and never rebuilt, so every model is compared on exactly the same articles, even after we pull newer data. Only the rows are frozen: the labels are made again from the stored Marketaux score every time, so they always follow the current cut-off. Since Marketaux's labels barely match the gold set, a model trained on the LLM labels scores low here (v2: 0.272); it's kept to show exactly that. It also shows how much the results move if the ±0.15 cut-off were 0.10 or 0.25, and how often Marketaux agrees with the gold labels.
 
-**Training** ([`scripts/train.py`](../scripts/train.py)) fine-tunes FinBERT with [LoRA](https://huggingface.co/docs/peft), which only trains small adapter layers instead of the whole model, so it's fast and fits in the memory of an ordinary GPU. Most of our labels are positive, so the loss gives the rarer negative and neutral rows more weight, otherwise the model would learn to just say "positive". Training also uses a learning-rate warmup, gradient clipping and weight decay, and keeps the epoch that scored best on the validation set. An [Optuna](https://optuna.org) search tries different learning rates, LoRA sizes, dropout and epochs, scored on the validation set only (never the test set).
+**Training** ([`scripts/train.py`](../scripts/train.py)) fine-tunes FinBERT with [LoRA](https://huggingface.co/docs/peft), which only trains small adapter layers instead of the whole model, so it's fast and fits in the memory of an ordinary GPU. About 77% of our labels are neutral, so the loss gives the rarer positive and negative rows more weight, otherwise the model would learn to just say "neutral". Training also uses a learning-rate warmup, gradient clipping and weight decay, and keeps the epoch that scored best on the validation set. An [Optuna](https://optuna.org) search tries different learning rates, LoRA sizes, dropout and epochs, scored on the validation set only (never the test set).
 
 **Evaluation** ([`scripts/evaluate.py`](../scripts/evaluate.py)) reports macro F1 (our main metric, since it treats the three classes equally), precision, recall, accuracy, and accuracy for each ticker. Comparing two models, it also works out how sure we can be that one is really better (see [the champion rule](#the-champion-rule)).
 
@@ -133,14 +134,14 @@ git commit -m "update to the latest data snapshot" data/news.parquet.dvc
 ```
 
 > [!NOTE]
-> A new snapshot doesn't change the frozen benchmark. Rows after 12 Nov are left out of both training and testing until we move the test dates in [`scripts/config.py`](../scripts/config.py) on purpose.
+> A new snapshot doesn't change the frozen benchmark. Rows after 4 Dec are left out of both training and testing until we move the test dates in [`scripts/config.py`](../scripts/config.py) on purpose.
 
 ## Gold set
 
 Marketaux's scores come from Marketaux's own model, so testing on them only shows how well we copy it. The gold set is our ground truth:
 
 > [!IMPORTANT]
-> The current `data/gold.csv` (801 rows) was labeled by an LLM, mainly Gemini 3.5 Flash, not by hand; the model behind each row is in its `labeled_by` column ([`scripts/label_gold.py`](../scripts/label_gold.py)). `label_2` hasn't been filled in yet, so the LLM labels haven't been checked against a person.
+> The current `data/gold.csv` holds **every** row of the test window, 24 Nov to 4 Dec (5,666 rows: 72.0% neutral, 14.1% positive, 13.9% negative), all labeled by one LLM, Gemini 3.5 Flash, not by hand ([`scripts/label_gold.py`](../scripts/label_gold.py), recorded in the `labeled_by` column). Labeling every row instead of a sample means no slice of the test window is left out. `label_2` hasn't been filled in, so the LLM labels haven't been checked against a person.
 
 **How the LLM was told to label.** Every LLM label follows the same written guidelines (`PROMPT` in [`scripts/llm_labels.py`](../scripts/llm_labels.py)), the ones a person labeling the gold set would follow:
 
@@ -159,11 +160,11 @@ Marketaux's scores come from Marketaux's own model, so testing on them only show
 uv run python -m scripts.data sample-gold
 ```
 
-This writes `data/gold_todo.csv` (it won't overwrite one that's already there, since it may hold your labels; add `--force` if you really want a fresh one): about 800 headlines, all from the test window, so the model has never seen anything from that time. That's 100 Finnhub headlines per ticker (what users mostly see) plus up to 15 Marketaux ones per ticker (to check Marketaux against us). The source and Marketaux's score are left out, so they can't sway whoever labels. For each row fill in:
+This writes `data/gold_todo.csv` (it won't overwrite one that's already there, since it may hold your labels; add `--force` if you really want a fresh one): every headline from the test window, both sources, so the model has never seen anything from that time (the per-ticker limits `GOLD_FINNHUB_PER_TICKER` and `GOLD_MARKETAUX_PER_TICKER` in [`scripts/config.py`](../scripts/config.py) are set higher than any ticker has; lower them to sample instead). The source and Marketaux's score are left out, so they can't sway whoever labels. For each row fill in:
 
 - `label`: `negative`, `neutral` or `positive`, meaning the sentiment **for that ticker**
 - `mixed_signal`: `1` if the headline pulls both ways (like "revenue grew but missed estimates"), otherwise leave it empty
-- `label_2`: only on rows marked `shared` (about 120): a **second person** labels them without looking at `label`
+- `label_2`: only on rows marked `shared` (15%): a **second person** labels them without looking at `label`
 
 Save it as `data/gold.csv`. Small slips like `Positive ` or `yes` are fine, but every row needs a `label`. Gold rows are never used for training. From then on the gold set decides promotion instead of the benchmark, and
 
@@ -173,16 +174,15 @@ uv run python -m scripts.benchmark
 
 shows three agreement numbers (Cohen's kappa, where 1 is perfect and 0 is chance): between the two annotators, between Marketaux and us, and between the LLM and us. The annotator number is the ceiling: if two people only agree at 0.7, no model can be judged more precisely than that.
 
-## LLM labels for Finnhub
+## LLM labels
 
-The 18,000 Finnhub headlines from the training period have no labels. [`scripts/llm_labels.py`](../scripts/llm_labels.py) can label them with Gemini (a free key from [Google AI Studio](https://aistudio.google.com/apikey) in `.env` as `GEMINI_API_KEY`), 25 headlines per request, saving after every request so a stopped run picks up where it left off:
+Every training row from before the test window, Finnhub and Marketaux, is labeled by [`scripts/llm_labels.py`](../scripts/llm_labels.py) with the same model and prompt as the gold set (a key in `.env` as `GEMINI_API_KEY`). It sends 100 headlines per request (the long prompt is shared by more rows, about 23% cheaper than 25) and saves after every request, so a stopped run picks up where it left off:
 
 ```bash
-uv run python -m scripts.llm_labels gold --limit 100    # first: how good is the LLM on the gold labels?
-uv run python -m scripts.llm_labels train               # then the training-period Finnhub rows
+uv run python -m scripts.llm_labels train   # every training-period row, both sources
 ```
 
-Training only uses them if the LLM agrees with the gold set **at least as well as Marketaux does** (or reaches a kappa of 0.6 if Marketaux's agreement can't be measured). Otherwise they're ignored and the log says why. The LLM's labels on the gold rows are only ever used for that check, never for training. While the gold set is itself LLM-labeled the check proves nothing, so training skips the LLM labels and uses Marketaux's only.
+The current `data/llm_labels.parquet` has 24,397 rows from 1 Oct to 22 Nov (76.8% neutral, 11.8% positive, 11.3% negative). Training uses them whenever the file exists (`USE_LLM_LABELS` in [`scripts/config.py`](../scripts/config.py)) and falls back to Marketaux's scores otherwise. This is knowledge distillation: the fine-tuned FinBERT learns to label like Gemini, at a fraction of the cost and with no API call per headline. The gold set is labeled by the same LLM, so it measures how well FinBERT copies Gemini, not how well either matches a person; checking the 15% `shared` gold rows by hand (`label_2`) is what would measure that.
 
 ## Email alerts
 

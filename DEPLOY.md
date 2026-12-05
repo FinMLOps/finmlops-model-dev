@@ -65,14 +65,15 @@ Deploying from a Mac works the same way, with three differences:
 
 - Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (it emulates x86, which the build needs)
   and the Cloud CLI with `brew install --cask google-cloud-sdk`.
-- Run `uv sync` **without** `--extra cpu`. The default PyTorch build uses the Mac's GPU (MPS), so scoring the news
-  takes minutes instead of tens of minutes; `scripts/hardware.py` picks it automatically.
+- `uv sync --extra cpu` is right on a Mac too: the macOS build of PyTorch it installs still uses the Mac's GPU (MPS),
+  so scoring the news takes minutes instead of tens of minutes; `scripts/hardware.py` picks it automatically.
+  (Plain `uv sync` installs no PyTorch at all.)
 - The images are still built for `linux/amd64` (`deploy/deploy.sh` passes `--platform`), because Cloud Run runs only
   x86. Docker emulates that, so the first build is slower than on a Linux machine; later builds reuse the cache.
 
 ```bash
 git clone https://github.com/FinMLOps/finmlops-model-dev.git && cd finmlops-model-dev
-uv sync
+uv sync --extra cpu
 gcloud auth login && gcloud auth application-default login
 gcloud config set project <project-id>
 cp .env.example .env                         # set MODEL_BUCKET (and anything else you use)
