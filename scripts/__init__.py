@@ -1,4 +1,4 @@
-"""FinMLOps model pipeline."""
+"""Market Pulse model pipeline."""
 
 import os
 

@@ -1,4 +1,4 @@
-# Deploying FinMLOps
+# Deploying Market Pulse
 
 The model is deployed to the **cloud: Google Cloud Platform, Cloud Run**. Two Cloud Run services:
 

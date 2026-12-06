@@ -25,7 +25,7 @@ export default function Models() {
   const { C, key } = useChartColors();
   const champ = models?.find(m => m.champion);
 
-  useEffect(() => { document.title = "Models · FinMLOps"; }, []);
+  useEffect(() => { document.title = "Models · Market Pulse"; }, []);
 
   const chart = useMemo<ChartConfiguration<"bar"> | null>(() => {
     if (!C || !models?.length) return null;

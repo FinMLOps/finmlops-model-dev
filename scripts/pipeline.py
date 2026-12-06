@@ -35,8 +35,8 @@ def notify(subject, body):
         log.warning("email alerts not configured (see .env): %s", subject)
         return False
     msg = EmailMessage()
-    msg["Subject"] = f"[FinMLOps model] {subject}"
-    msg["From"] = f"FinMLOps model pipeline <{user}>"
+    msg["Subject"] = f"[Market Pulse model] {subject}"
+    msg["From"] = f"Market Pulse model pipeline <{user}>"
     msg["To"] = ", ".join(recipients)
     msg.set_content(body)
     try:

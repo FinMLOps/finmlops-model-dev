@@ -31,7 +31,7 @@ export default function Analyzer() {
 
   // "Open in Analyzer" from the detail drawer passes the headline as ?text=
   useEffect(() => {
-    document.title = "Analyzer · FinMLOps";
+    document.title = "Analyzer · Market Pulse";
     const t = new URLSearchParams(location.search).get("text");
     if (t) {
       setText(t); // eslint-disable-line react-hooks/set-state-in-effect -- read from the URL once

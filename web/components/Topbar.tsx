@@ -51,7 +51,7 @@ export function Topbar() {
     <header className={`topbar${scrolled || menu ? " scrolled" : ""}`}>
       <Link href="/" className="brand" title="Home">
         <img className="mark brand-logo" src="/img/android-chrome-192x192.png" alt="" width={30} height={30} />
-        FinMLOps
+        Market Pulse
       </Link>
       {links("tabs")}
       <div className="nav-right">

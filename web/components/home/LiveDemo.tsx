@@ -114,7 +114,7 @@ export function LiveDemo() {
       <div className="demo-win">
         <div className="demo-bar">
           <span className="demo-lights" aria-hidden="true"><i /><i /><i /></span>
-          <span className="demo-title">FinMLOps · newsroom</span>
+          <span className="demo-title">Market Pulse · newsroom</span>
           <button className="demo-replay" onClick={() => set(open(p.active))} aria-label="Replay this channel" title="Replay">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3h3" /></svg>
           </button>

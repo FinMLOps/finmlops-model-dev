@@ -42,7 +42,7 @@ MAX_CHARS = 500  # longest headline the Analyzer takes; each word costs one extr
 MODEL_DIR = os.getenv("MODEL_DIR")  # deployed: the champion's files, loaded without the MLflow registry
 REGISTRY_FILE = Path(os.getenv("REGISTRY_FILE") or ROOT / "bundle" / "registry.json")  # deployed: champion + scores
 
-app = FastAPI(title="FinMLOps sentiment")
+app = FastAPI(title="Market Pulse sentiment")
 app.add_middleware(GZipMiddleware, minimum_size=1000)  # the overview JSON shrinks about 5x
 
 
@@ -315,7 +315,7 @@ def health():
 def root():
     """this is only the API; anyone who opens it in a browser is pointed at the site"""
     site = os.environ.get("SITE_URL") or "run web/ locally: cd web && npm run dev, then http://localhost:3000"
-    return {"service": "FinMLOps API", "site": site, "health": "/api/health", "docs": "/docs"}
+    return {"service": "Market Pulse API", "site": site, "health": "/api/health", "docs": "/docs"}
 
 
 if __name__ == "__main__":

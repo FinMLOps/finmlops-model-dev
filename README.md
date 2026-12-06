@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/logo.png" alt="FinMLOps bull and bear logo" width="140">
+  <img src="docs/assets/logo.png" alt="Market Pulse bull and bear logo" width="140">
 </p>
 
-<h1 align="center">FinMLOps: News Sentiment for the Magnificent 7</h1>
+<h1 align="center">Market Pulse: News Sentiment for the Magnificent 7</h1>
 
 <p align="center">
   <a href="https://finmlops-web-466435757584.us-east1.run.app"><img src="https://img.shields.io/website?url=https%3A%2F%2Ffinmlops-web-466435757584.us-east1.run.app&label=live%20site&up_message=online&down_message=offline&logo=googlecloud&logoColor=white" alt="live site"></a>
@@ -12,9 +12,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
-FinMLOps reads the financial news about the Magnificent 7 (AAPL, MSFT, NVDA, GOOGL, META, AMZN, TSLA), labels every headline positive, neutral or negative with [FinBERT](https://huggingface.co/ProsusAI/finbert), and shows the result next to each stock's price. This repo is the model stage: training, the model registry, the website and its deployment. The news comes from our [data pipeline](https://github.com/FinMLOps/finmlops-data-pipeline).
+Market Pulse reads the financial news about the Magnificent 7 (AAPL, MSFT, NVDA, GOOGL, META, AMZN, TSLA), labels every headline positive, neutral or negative with [FinBERT](https://huggingface.co/ProsusAI/finbert), and shows the result next to each stock's price. Built by team FinMLOps. This repo is the model stage: training, the model registry, the website and its deployment. The news comes from our [data pipeline](https://github.com/FinMLOps/finmlops-data-pipeline).
 
-![The landing page: FinMLOps turns the financial news into one clear signal per stock](docs/assets/site_home.png)
+![The landing page: Market Pulse turns the financial news into one clear signal per stock](docs/assets/site_home.png)
 
 > [!NOTE]
 > The first visit after a quiet spell takes 20-30 s while the model loads.

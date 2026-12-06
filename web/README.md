@@ -1,4 +1,4 @@
-# FinMLOps web (Next.js)
+# Market Pulse web (Next.js)
 
 The dashboard as a Next.js app, built to be deployed on Google Cloud. The model still runs in the FastAPI server
 (`api/server.py`); this app serves the pages and forwards every `/api/*` request to it.

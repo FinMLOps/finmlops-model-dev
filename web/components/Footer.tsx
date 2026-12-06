@@ -10,7 +10,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="footer-cols">
-        <div className="footer-brand"><b>FinMLOps</b><span>Financial news, read by a language model.</span></div>
+        <div className="footer-brand"><b>Market Pulse</b><span>Financial news, read by a language model.</span></div>
         {COLS.map(c => (
           <div key={c.title}>
             <span className="label">{c.title}</span>
@@ -21,7 +21,7 @@ export function Footer() {
         ))}
       </div>
       <div className="footer-base">
-        <span>FinMLOps © 2026 · a student proof of concept</span>
+        <span>Market Pulse © 2026 · built by team FinMLOps, a student proof of concept</span>
         <span>Sentiment is model output, not investment advice</span>
       </div>
     </footer>

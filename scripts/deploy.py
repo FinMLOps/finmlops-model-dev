@@ -110,7 +110,7 @@ def check(api, web=None, tries=5, wait=10):
             assert len(overview["tickers"]) == 7, "the overview should have all seven tickers"
             if web:
                 status, page = request(web)
-                assert status == 200 and "FinMLOps" in page, "the home page didn't load"
+                assert status == 200 and "Market Pulse" in page, "the home page didn't load"
                 assert json.loads(request(f"{web}/api/health")[1])["status"] == "ok", "the site can't reach the API"
             return {"champion": health["champion"], "news_as_of": health["news_as_of"], "sample_label": pred["label"]}
         except Exception as exc:

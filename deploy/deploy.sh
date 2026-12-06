@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys FinMLOps to Google Cloud Run, start to finish (the deploy workflow runs this same script):
+# Deploys Market Pulse to Google Cloud Run, start to finish (the deploy workflow runs this same script):
 #   1. bundle the champion from the model registry and score the news with it (deploy/bundle.sh)
 #   2. build the API and web images and push them to Artifact Registry
 #   3. deploy the API, then the web app pointed at it

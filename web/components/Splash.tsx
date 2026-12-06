@@ -43,7 +43,7 @@ export function Splash() {
     <div className={`splash show ${phase === "hide" ? "hide" : ""}`} role="status" aria-live="polite">
       <div className="splash-card">
         <div className="splash-logo"><img src="/img/android-chrome-192x192.png" alt="" width={88} height={88} /></div>
-        <div className="splash-brand">FinMLOps</div>
+        <div className="splash-brand">Market Pulse</div>
         <div className="splash-bar"><i /></div>
         <p className="splash-msg">{MESSAGES[msg]}</p>
       </div>

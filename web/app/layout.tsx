@@ -13,7 +13,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: { default: "FinMLOps · Market Sentiment", template: "%s · FinMLOps" },
+  title: { default: "Market Pulse · News sentiment for the Magnificent 7", template: "%s · Market Pulse" },
   description: "A student-built proof of concept that reads financial news and measures sentiment for seven big tech stocks.",
   icons: { icon: "/img/favicon-32x32.png", apple: "/img/apple-touch-icon.png" },
   manifest: "/img/site.webmanifest",

@@ -14,7 +14,7 @@ export default function Home() {
     <main className="layout home-layout">
       <section className="home">
         <div className="hero">
-          <h1>FinMLOps reads the financial news and turns it into one clear signal per stock.</h1>
+          <h1>Market Pulse reads the financial news and turns it into one clear signal per stock.</h1>
           <div className="hero-cta">
             <Link className="btn-pill inv" href="/dashboard">Open the dashboard <span aria-hidden="true">→</span></Link>
             <Link className="btn-pill" href="/analyzer">Try the analyzer <span aria-hidden="true">→</span></Link>

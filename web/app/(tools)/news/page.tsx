@@ -23,7 +23,7 @@ export default function News() {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const search = useRef(0); // bumped on every new search, so a slow "Show more" can't append to the wrong results
 
-  useEffect(() => { document.title = "News · FinMLOps"; }, []);
+  useEffect(() => { document.title = "News · Market Pulse"; }, []);
 
   // the server filters and searches every article, and sends one page of them at a time
   const url = (offset: number) =>

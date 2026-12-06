@@ -33,7 +33,7 @@ def test_notify_sends_and_never_raises(monkeypatch):
     monkeypatch.setattr(pipeline.smtplib, "SMTP_SSL", smtp)
     assert pipeline.notify("promoted", "body") is True
     msg = smtp.return_value.__enter__.return_value.send_message.call_args.args[0]
-    assert msg["Subject"] == "[FinMLOps model] promoted"
+    assert msg["Subject"] == "[Market Pulse model] promoted"
     smtp.side_effect = OSError("network down")
     assert pipeline.notify("promoted", "body") is False
 

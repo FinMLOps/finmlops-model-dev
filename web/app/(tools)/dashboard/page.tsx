@@ -33,7 +33,7 @@ export default function Dashboard() {
   }, [ov, setTouring]);
 
   // the browser tab names the stock and its sentiment
-  useEffect(() => { if (t) document.title = `${t.ticker} ${signed(t.week.net)} · FinMLOps`; }, [t]);
+  useEffect(() => { if (t) document.title = `${t.ticker} ${signed(t.week.net)} · Market Pulse`; }, [t]);
 
   if (ovError) {
     const unreachable = ovError.includes("isn't reachable");
