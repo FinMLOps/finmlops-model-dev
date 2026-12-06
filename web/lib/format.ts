@@ -33,3 +33,9 @@ export function weekMove(t: Ticker) {
 
 // what the model read for an article: the title and summary, joined the way news.parquet's text column is
 export const articleText = (a: { title: string; summary: string }) => (a.summary ? `${a.title}\n\n${a.summary}` : a.title);
+
+// the same, cut at a word to fit the Analyzer's 500-character limit (MAX_CHARS in api/server.py)
+export const analyzerText = (a: { title: string; summary: string }) => {
+  const t = articleText(a);
+  return t.length <= 500 ? t : t.slice(0, t.lastIndexOf(" ", 500));
+};
