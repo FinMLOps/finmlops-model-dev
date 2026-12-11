@@ -7,24 +7,25 @@ import { usePlayback } from "@/lib/motion";
 /* ============ the pipeline: swap tools, labels and log lines here ============ */
 
 const STEPS = [
-  <><b>Collect.</b> Airflow pulls news from the free Finnhub and Marketaux APIs, checks every batch against a schema, and versions each snapshot with DVC.</>,
-  <><b>Read.</b> A language model, FinBERT for now, labels each headline for its company, with a confidence score and the words that drove it.</>,
-  <><b>Prove.</b> A new model replaces the champion only if it&apos;s significantly better on held-out news and no stock gets worse.</>,
-  <><b>Show.</b> This dashboard: daily sentiment against the price, a two-week market pulse, and the reasoning behind every label.</>,
+  <><b>Collect.</b> Airflow pulls news from the free Finnhub and Marketaux APIs every day, checks every batch against a schema, and versions each snapshot with DVC.</>,
+  <><b>Prove.</b> GitHub Actions picks up each new snapshot and deploys only the champion from the MLflow registry. A retrained model replaces it only if it&apos;s significantly better on held-out news and no stock gets worse.</>,
+  <><b>Read.</b> FinBERT labels each new headline for its company, with a confidence score and the words that drove it.</>,
+  <><b>Show.</b> Cloud Run redeploys the API and this dashboard: daily sentiment against the price, a two-week market pulse, and the reasoning behind every label.</>,
 ];
 
 // in the order the data flows; step is the STEPS entry it belongs to. Icons are the logos in public/stack/<id>.svg,
 // except "web", "finbert" and "app", which are drawn below.
 const NODES = [
-  { name: "The web", sub: "Finnhub · Marketaux", icons: ["web"], step: 0, log: "fetching the latest headlines from Finnhub and Marketaux" },
-  { name: "Airflow", sub: "Runs it daily", icons: ["airflow"], step: 0, log: "airflow: the daily run picks up the new batch" },
+  { name: "News APIs", sub: "Finnhub · Marketaux", icons: ["web"], step: 0, log: "fetching the latest headlines from Finnhub and Marketaux" },
+  { name: "Airflow", sub: "Runs it daily", icons: ["airflow"], step: 0, log: "airflow: the daily run ingests the new batch" },
   { name: "Preprocess", sub: "Python · TFDV", icons: ["python", "tensorflow"], step: 0, log: "python cleans the text, TFDV checks it against the schema ✓" },
-  { name: "DVC", sub: "Versions data", icons: ["dvc"], step: 0, log: "dvc: snapshot versioned and stored on Google Cloud" },
-  { name: "FinBERT", sub: "Labels headlines", icons: ["finbert"], step: 1, log: "finbert: \"Jensen Huang Has Been Ousted as Nvidia CEO\" → negative" },
-  { name: "MLflow", sub: "Tracks · promotes", icons: ["mlflow"], step: 2, log: "mlflow: run logged, the challenger faces the champion rule" },
-  { name: "Google Cloud", sub: "Storage · Cloud Run", icons: ["googlecloud"], step: 3, log: "google cloud: the champion model is pushed to Cloud Storage" },
+  { name: "DVC", sub: "Versions the data", icons: ["dvc"], step: 0, log: "dvc: new snapshot versioned to Google Cloud Storage" },
+  { name: "GitHub Actions", sub: "Picks up the snapshot", icons: ["githubactions"], step: 1, log: "github actions: new snapshot, loading the champion model" },
+  { name: "FinBERT", sub: "Labels each headline", icons: ["finbert"], step: 2, log: "finbert: \"Nvidia's Huang Ousted by Board…\" → negative, 93% sure" },
+  { name: "Google Cloud", sub: "Cloud Run · API + site", icons: ["googlecloud"], step: 3, log: "cloud run: API and site redeployed, smoke test passed ✓" },
   { name: "Dashboard", sub: "You're here", icons: ["app"], step: 3, log: "dashboard: sentiment and price updated for all 7 stocks" },
 ];
+const REGISTRY = NODES.findIndex(n => n.step === 1); // the MLflow registry strip lights up with this tool: it loads the champion
 
 const START = 500, WORK = 1200, TRAVEL = 700, HOLD = 2800; // ms: before a run, at each tool, between tools, after a run
 
@@ -73,6 +74,10 @@ export function HowItWorks() {
               );
             })}
           </div>
+          {/* MLflow sits beside the daily run: training is by hand, and the run only loads whichever model is champion */}
+          <p className={`pipe-reg ${2 * REGISTRY < now ? "done" : 2 * REGISTRY === now ? "on" : ""}`}>
+            <img src="/stack/mlflow.svg" alt="" /><span><b>MLflow registry</b> · a retrained model replaces the champion only if it&apos;s clearly better</span>
+          </p>
           {/* every line is rendered in the same spot and only the current one shows, so the box is always as tall
               as the longest line and never jumps */}
           <p className="pipe-log">{NODES.map((n, k) => <span key={k} className={k === at ? "on" : ""}><i>›</i>{n.log}</span>)}</p>

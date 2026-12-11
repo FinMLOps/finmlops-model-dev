@@ -1025,6 +1025,11 @@ main { min-width: 0; }
 @keyframes runL { from { left: 100%; } to { left: 0; } }
 @keyframes runD { from { top: 0; } to { top: 100%; } }
 
+.pipe-reg { display: flex; align-items: center; gap: 9px; margin: 14px 0 0; padding: 8px 11px; border-radius: 10px; border: 1px dashed var(--border-2); font-size: 11.5px; color: var(--muted); transition: border-color .3s, box-shadow .3s, color .3s; }
+.pipe-reg img { flex: none; width: 17px; height: 17px; transition: filter .4s, opacity .4s; }
+.pipe-reg b { color: var(--text); font-weight: 600; }
+.pipe-reg:not(.on):not(.done) img { filter: grayscale(1); opacity: .4; }
+.pipe-reg.on { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); color: var(--text); }
 .pipe .pipe-log { display: grid; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border-2); font: 11.5px/1.6 var(--mono); color: var(--muted); }
 .pipe-log > span { grid-area: 1 / 1; visibility: hidden; }
 .pipe-log > span.on { visibility: visible; animation: fadeIn .35s var(--ease) both; }
