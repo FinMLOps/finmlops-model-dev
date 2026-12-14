@@ -1,12 +1,12 @@
-md5: ae9a347bedd391d20c7f660029807419
+md5: d870dccce762d67d2d58004293e0627e
 frozen: true
 deps:
 - path: data/processed/news.parquet
   repo:
     url: https://github.com/FinMLOps/finmlops-data-pipeline
-    rev_lock: b380ed2cf749645c78709747017028480fe7e028
+    rev_lock: d1dbb4a7d85cffb99d8bec4087761726b0330f2d
 outs:
-- md5: 5a170ac25f23a6b14dcf4d9b6d9cb778
-  size: 12807036
+- md5: d5cf81300b164e5cfd5d29afff82f2d6
+  size: 12883739
   hash: md5
   path: news.parquet
