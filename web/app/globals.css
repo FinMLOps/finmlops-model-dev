@@ -92,6 +92,9 @@ ul { list-style: none; }
 .logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .logo.lg { width: 46px; height: 46px; padding: 8px; border-radius: 10px; font-size: 18px; }
 
+/* the project is archived: one quiet line above the bar, which scrolls away with the page */
+.archived { margin: 0; padding: 7px 16px; text-align: center; font-size: 12.5px; color: var(--muted); background: var(--panel); border-bottom: 1px solid var(--border); }
+
 /* ---------- top bar ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 20;

@@ -30,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <AppProvider>
+          <p className="archived">Project archived. The daily pipeline is paused, so the news and sentiment stop on Dec 24, 2026.</p>
           <Topbar />
           {children}
           <Footer />
