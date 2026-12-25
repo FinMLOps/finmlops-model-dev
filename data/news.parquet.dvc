@@ -3,7 +3,7 @@ frozen: true
 deps:
 - path: data/processed/news.parquet
   repo:
-    url: https://github.com/FinMLOps/finmlops-data-pipeline
+    url: https://github.com/aayamrajshakya/finmlops-data-pipeline
     rev_lock: 52f9c46f3904ddba9077d23f6794674bc91ecf35
 outs:
 - md5: 47591b637a6b376a8774cbdec7ca7659

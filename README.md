@@ -6,13 +6,13 @@
 
 <p align="center">
   <a href="https://finmlops-web-466435757584.us-east1.run.app"><img src="https://img.shields.io/website?url=https%3A%2F%2Ffinmlops-web-466435757584.us-east1.run.app&label=live%20site&up_message=online&down_message=offline&logo=googlecloud&logoColor=white" alt="live site"></a>
-  <a href="https://github.com/FinMLOps/finmlops-model-dev/actions/workflows/pytest.yml"><img src="https://github.com/FinMLOps/finmlops-model-dev/actions/workflows/pytest.yml/badge.svg?branch=main" alt="pytest"></a>
+  <a href="https://github.com/aayamrajshakya/finmlops-model-dev/actions/workflows/pytest.yml"><img src="https://github.com/aayamrajshakya/finmlops-model-dev/actions/workflows/pytest.yml/badge.svg?branch=main" alt="pytest"></a>
   <a href="https://huggingface.co/ProsusAI/finbert"><img src="https://img.shields.io/badge/FinBERT-%F0%9F%A4%97%20Hugging%20Face-FFD21E" alt="FinBERT on Hugging Face"></a>
   <a href="https://cloud.google.com/run"><img src="https://img.shields.io/badge/deployed%20on-Cloud%20Run-4285F4?logo=googlecloud&logoColor=white" alt="Cloud Run"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
-Market Pulse reads the financial news about the Magnificent 7 (AAPL, MSFT, NVDA, GOOGL, META, AMZN, TSLA), labels every headline positive, neutral or negative with [FinBERT](https://huggingface.co/ProsusAI/finbert), and shows the result next to each stock's price. Built by team FinMLOps. This repo is the model stage: training, the model registry, the website and its deployment. The news comes from our [data pipeline](https://github.com/FinMLOps/finmlops-data-pipeline).
+Market Pulse reads the financial news about the Magnificent 7 (AAPL, MSFT, NVDA, GOOGL, META, AMZN, TSLA), labels every headline positive, neutral or negative with [FinBERT](https://huggingface.co/ProsusAI/finbert), and shows the result next to each stock's price. Built by team FinMLOps. This repo is the model stage: training, the model registry, the website and its deployment. The news comes from our [data pipeline](https://github.com/aayamrajshakya/finmlops-data-pipeline).
 
 ![The landing page: Market Pulse turns the financial news into one clear signal per stock](docs/assets/site_home.png)
 
@@ -64,7 +64,7 @@ How the model is built (the data, labels, training and the champion rule) is in 
 **Run the site locally.** The labeled news is in the repo, so there's nothing to download:
 
 ```bash
-git clone https://github.com/FinMLOps/finmlops-model-dev.git && cd finmlops-model-dev
+git clone https://github.com/aayamrajshakya/finmlops-model-dev.git && cd finmlops-model-dev
 uv sync --extra cpu
 uv run python -m api.server              # terminal 1: the API on http://localhost:8000
 cd web && npm install && npm run dev     # terminal 2: the site on http://localhost:3000

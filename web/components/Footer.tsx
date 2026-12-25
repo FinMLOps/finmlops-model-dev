@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const COLS = [
   { title: "Product", links: [["Dashboard", "/dashboard"], ["News", "/news"], ["Analyzer", "/analyzer"], ["Models", "/models"]] },
-  { title: "Project", links: [["How it works", "/#how"], ["Model repo", "https://github.com/FinMLOps/finmlops-model-dev"], ["Data pipeline repo", "https://github.com/FinMLOps/finmlops-data-pipeline"]] },
+  { title: "Project", links: [["How it works", "/#how"], ["Model repo", "https://github.com/aayamrajshakya/finmlops-model-dev"], ["Data pipeline repo", "https://github.com/aayamrajshakya/finmlops-data-pipeline"]] },
   { title: "Built on", links: [["FinBERT", "https://huggingface.co/ProsusAI/finbert"], ["Finnhub", "https://finnhub.io"], ["Marketaux", "https://www.marketaux.com"]] },
 ];
 

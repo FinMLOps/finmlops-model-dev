@@ -53,7 +53,7 @@ On a fresh machine install: [Google Cloud CLI](https://cloud.google.com/sdk/docs
 [Docker](https://docs.docker.com/get-docker/), [uv](https://docs.astral.sh/uv/getting-started/installation/) and git.
 
 ```bash
-git clone https://github.com/FinMLOps/finmlops-model-dev.git && cd finmlops-model-dev
+git clone https://github.com/aayamrajshakya/finmlops-model-dev.git && cd finmlops-model-dev
 uv sync --extra cpu
 gcloud auth login
 gcloud auth application-default login        # lets DVC and the scripts read the buckets
@@ -72,7 +72,7 @@ Deploying from a Mac works the same way, with three differences:
   x86. Docker emulates that, so the first build is slower than on a Linux machine; later builds reuse the cache.
 
 ```bash
-git clone https://github.com/FinMLOps/finmlops-model-dev.git && cd finmlops-model-dev
+git clone https://github.com/aayamrajshakya/finmlops-model-dev.git && cd finmlops-model-dev
 uv sync --extra cpu
 gcloud auth login && gcloud auth application-default login
 gcloud config set project <project-id>

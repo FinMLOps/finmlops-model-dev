@@ -70,7 +70,7 @@ You need access to our DVC bucket (see [Getting the data](#getting-the-data)).
 **1. Clone the repo and install everything** (run only one of the two `uv sync` lines):
 
 ```bash
-git clone https://github.com/FinMLOps/finmlops-model-dev.git
+git clone https://github.com/aayamrajshakya/finmlops-model-dev.git
 cd finmlops-model-dev
 uv sync --extra gpu     # Windows/Linux with an NVIDIA GPU
 uv sync --extra cpu     # everything else, including Macs (Apple GPU still used)
@@ -122,9 +122,9 @@ uv run python -m scripts.llm_labels gold     # LLM labels (see "LLM labels for F
 
 ## Getting the data
 
-`news.parquet` comes from the data pipeline's [`scripts/preprocess.py`](https://github.com/FinMLOps/finmlops-data-pipeline/blob/main/scripts/preprocess.py) and is versioned with DVC there. This repo imports it with `dvc import`, and [`data/news.parquet.dvc`](../data/news.parquet.dvc) pins the exact data pipeline commit it came from. Every MLflow run logs that commit (`data_snapshot`), so we can always tell which data a model was trained on. The parquet itself isn't in git.
+`news.parquet` comes from the data pipeline's [`scripts/preprocess.py`](https://github.com/aayamrajshakya/finmlops-data-pipeline/blob/main/scripts/preprocess.py) and is versioned with DVC there. This repo imports it with `dvc import`, and [`data/news.parquet.dvc`](../data/news.parquet.dvc) pins the exact data pipeline commit it came from. Every MLflow run logs that commit (`data_snapshot`), so we can always tell which data a model was trained on. The parquet itself isn't in git.
 
-The data lives in a Google Cloud Storage bucket (`gs://finmlops-pipeline-dvc`) in our teammate Kshitij's personal Google Cloud account. Ask him to add your email, then log in with `gcloud auth application-default login`. The data pipeline's [DVC guide](https://github.com/FinMLOps/finmlops-data-pipeline/blob/main/docs/DVC_GUIDE.md) has the details and troubleshooting.
+The data lives in a Google Cloud Storage bucket (`gs://finmlops-pipeline-dvc`) in our teammate Kshitij's personal Google Cloud account. Ask him to add your email, then log in with `gcloud auth application-default login`. The data pipeline's [DVC guide](https://github.com/aayamrajshakya/finmlops-data-pipeline/blob/main/docs/DVC_GUIDE.md) has the details and troubleshooting.
 
 To move to a newer snapshot after the data pipeline publishes one:
 

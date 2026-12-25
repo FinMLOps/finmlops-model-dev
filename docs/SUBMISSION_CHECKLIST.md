@@ -3,7 +3,7 @@
 We went through the model development guidelines one point at a time and wrote down where each part lives in our repo. To set things up and run them, see the [README](../README.md).
 
 > [!NOTE]
-> All paths are from the root of the repo. The data pipeline is its own repo ([finmlops-data-pipeline](https://github.com/FinMLOps/finmlops-data-pipeline)), so this whole repo is the model and there's no extra `Model-Development/` folder.
+> All paths are from the root of the repo. The data pipeline is its own repo ([finmlops-data-pipeline](https://github.com/aayamrajshakya/finmlops-data-pipeline)), so this whole repo is the model and there's no extra `Model-Development/` folder.
 
 > [!NOTE]
 > Our data has no people in it, so there are no demographic groups to slice by. The groups that matter for a news sentiment model are the **companies** (a model that is worse on one stock misleads everyone following it), the **sources and publishers** the news comes from, **headline length**, and **mixed-signal headlines**. Bias detection (2.4, 2.5, 6, 7.3, 8.5, 8.6) slices by those; see [section 6](#6-model-bias-detection-using-slicing-techniques).
@@ -305,7 +305,7 @@ The trade-off we did make is the per-ticker rule: it can keep a challenger with 
 | Tests on every push and PR | 100 offline tests | [`.github/workflows/pytest.yml`](../.github/workflows/pytest.yml) |
 | Run record | the charts, reports, `mlflow.db` and `mlruns/` are uploaded as a build artifact of every run | `train.yml` |
 
-**First CI run** ([run 43764391235](https://github.com/FinMLOps/finmlops-model-dev/actions/runs/43764391235), 15 Nov, on the old Marketaux labels): the tests passed, the data was pulled from the DVC bucket with the service account, and training ran on CPU in 21 minutes. The challenger scored 0.354 against the champion's 0.395 (gain −0.041, 95% interval −0.075 to −0.011), so the run failed validation, the workflow went red, and the failure email went out. That was the expected result while our training labels didn't match the gold labels; the 5 Dec run on the LLM labels was promoted (see [Results](#results)).
+**First CI run** ([run 43764391235](https://github.com/aayamrajshakya/finmlops-model-dev/actions/runs/43764391235), 15 Nov, on the old Marketaux labels): the tests passed, the data was pulled from the DVC bucket with the service account, and training ran on CPU in 21 minutes. The challenger scored 0.354 against the champion's 0.395 (gain −0.041, 95% interval −0.075 to −0.011), so the run failed validation, the workflow went red, and the failure email went out. That was the expected result while our training labels didn't match the gold labels; the 5 Dec run on the LLM labels was promoted (see [Results](#results)).
 
 ![The training job on GitHub Actions](assets/ci_train_run.png)
 

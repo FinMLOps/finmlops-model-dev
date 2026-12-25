@@ -15,7 +15,7 @@ We pushed the two files the dashboard reads, so you can view the real-data dashb
 - `outputs/prices.parquet`: daily closing prices up to 13 Nov 2026
 
 ```bash
-git clone https://github.com/FinMLOps/finmlops-model-dev.git
+git clone https://github.com/aayamrajshakya/finmlops-model-dev.git
 cd finmlops-model-dev
 uv sync --extra cpu                          # or --extra gpu on an NVIDIA machine
 uv run python -m api.server             # terminal 1: the API on http://localhost:8000
